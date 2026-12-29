@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "products": 1050,
+  "departments": 21,
+  "groups": 290,
+  "variants": 1843,
+  "uniqueHashes": 1050,
+  "unpublishedConcepts": 100,
+  "totalImageBytes": 36254880,
+  "largestImageBytes": 212190,
+  "longSideAtMost256": 2,
+  "productsSha256": "929f0f72d93f973c6ea2b2e715967f0737b792bf4d3255cb91f36e812845e4db",
+  "photoSourcesSha256": "a11b0106c769498b306106c24fc9ea3f6effe2d629571413c219695a8dc46568",
+  "runtimeStockTouched": false,
+  "runtimeOrdersTouched": false
+}

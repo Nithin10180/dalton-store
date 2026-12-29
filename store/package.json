@@ -1,0 +1,48 @@
+{
+  "name": "dalton-store",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A mobile-first Indian e-commerce demo with 1,050 products across 21 departments, budget shopping, editable bundles, coupon recommendations, order history and simulated checkout.",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "import:catalogue": "node scripts/import-catalogue.mjs",
+    "import:dry-run": "node scripts/import-catalogue.mjs --dry-run",
+    "validate:expansion": "node scripts/validate-expansion.mjs",
+    "db:seed-sql": "node scripts/generate-seed-sql.mjs",
+    "db:create-test-users": "node scripts/create-test-users.mjs",
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --conditions=react-server --import tsx --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:responsive": "playwright test tests/e2e/responsive.spec.ts",
+    "verify": "npm run typecheck && npm run lint && npm run test:unit && npm run build"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.8",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.5",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "^1.53.1",
+    "@tailwindcss/postcss": "^4.1.10",
+    "@types/node": "^22.15.32",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "eslint": "^9.29.0",
+    "eslint-config-next": "^15.3.5",
+    "tailwindcss": "^4.1.10",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

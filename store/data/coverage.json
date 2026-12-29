@@ -1,0 +1,40 @@
+{
+  "photos": 1050,
+  "departments": {
+    "Audio": 50,
+    "Computers": 50,
+    "Electronics": 50,
+    "Fashion": 50,
+    "Kids": 50,
+    "Footwear": 50,
+    "Accessories": 50,
+    "Sports": 50,
+    "Health & Beauty": 50,
+    "Home & Desk": 50,
+    "Innerwear": 50,
+    "Mobile & computing": 50,
+    "Home appliances": 50,
+    "Home & living": 50,
+    "Grocery": 50,
+    "Family & play": 50,
+    "Books & stationery": 50,
+    "Pet supplies": 50,
+    "Travel & auto": 50,
+    "Tools & office": 50,
+    "Entertainment": 50
+  },
+  "groups": 290,
+  "variants": 1843,
+  "uniqueHashes": 1050,
+  "totalImageBytes": 36254880,
+  "largestImageBytes": 212190,
+  "longSideAtMost256": 2,
+  "providers": {
+    "Unsplash": 42,
+    "Burst by Shopify": 73,
+    "Pexels": 10,
+    "Wikimedia Commons": 66,
+    "Amazon Berkeley Objects": 849,
+    "The Metropolitan Museum of Art": 10
+  }
+}

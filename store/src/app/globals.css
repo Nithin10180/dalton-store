@@ -1,0 +1,165 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@import "tailwindcss";
+
+@theme inline {
+  --color-sun: #ffda24;
+  --color-sun-hover: #ffce00;
+  --color-sun-soft: #fff9dd;
+  --color-ink: #191a16;
+  --color-soft: #f6f6f3;
+  --color-line: #e5e6e1;
+  --color-green-deal: #13724c;
+  --color-danger: #9c3036;
+  --font-sans: "Plus Jakarta Sans", Arial, sans-serif;
+}
+
+:root {
+  --sun: #ffda24;
+  --sun-hover: #ffce00;
+  --sun-soft: #fff9dd;
+  --ink: #191a16;
+  --muted: #5c5f58;
+  --soft: #f6f6f3;
+  --line: #e5e6e1;
+  --green: #13724c;
+  --danger: #9c3036;
+}
+
+html {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif;
+  color: var(--ink);
+  background: #ffffff;
+  scroll-behavior: smooth;
+}
+
+html.dalton-large-text {
+  font-size: 112.5%;
+}
+
+html.dalton-reduced-motion *,
+html.dalton-reduced-motion *::before,
+html.dalton-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid #2554b0;
+  outline-offset: 2px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Container-query responsive product grid */
+.product-grid-shell {
+  container-type: inline-size;
+  container-name: product-grid;
+}
+
+.dalton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+}
+
+@container product-grid (min-width: 580px) {
+  .dalton-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+  }
+}
+
+@container product-grid (min-width: 880px) {
+  .dalton-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+  }
+}
+
+@container product-grid (min-width: 1180px) {
+  .dalton-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2rem 1.25rem;
+  }
+}
+
+/* Fallback media queries matching the exact spec targets */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .dalton-grid-full {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dalton-grid-full {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .dalton-grid-full {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.dalton-sidebar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+}
+@media (min-width: 640px) {
+  .dalton-sidebar-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem 1rem;
+  }
+}
+@media (min-width: 1024px) {
+  .dalton-sidebar-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .dalton-sidebar-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem 1.15rem;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
