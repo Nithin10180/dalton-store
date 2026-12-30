@@ -11,6 +11,7 @@ import {
   MapPin,
   Package,
   Search,
+  ShoppingBag,
   ShoppingCart,
   Tag,
   User,
@@ -21,6 +22,7 @@ import type { SearchSuggestion } from "@/lib/search";
 import type { Department } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
 import { CategoryRail } from "./CategoryRail";
+import { ThemeToggle } from "./ThemeToggle";
 import { useStore } from "./StoreProvider";
 
 export interface NavDepartment extends Department {
@@ -231,19 +233,30 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
               ? "Portfolio demo • Simulated orders & prices • No real payment or delivery"
               : "Test Mode • Razorpay sandbox configuration active"}
           </span>
-          <div className="hidden shrink-0 items-center gap-4 sm:flex">
-            <Link href="/offers" className="hover:underline">
-              Offers &amp; Kits
-            </Link>
-            <Link href="/collections/marvel" className="hover:underline">
-              Marvel
-            </Link>
-            <Link href="/compare" className="hover:underline">
-              Compare ({state.compareIds.length})
-            </Link>
-            <Link href="/help" className="hover:underline">
-              Help
-            </Link>
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+            <div className="hidden items-center gap-4 sm:flex">
+              <Link href="/offers" className="hover:underline">
+                Offers &amp; Kits
+              </Link>
+              <Link href="/collections/marvel" className="hover:underline">
+                Marvel
+              </Link>
+              <Link href="/compare" className="hover:underline">
+                Compare ({state.compareIds.length})
+              </Link>
+              <Link href="/help" className="hover:underline">
+                Help
+              </Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("dalton:open-command-palette"))}
+                aria-label="Open quick jump command palette (Ctrl+K)"
+                className="hidden rounded-lg border border-[#d6c97a] bg-white/70 px-2 py-0.5 text-[10.5px] font-extrabold text-[#191a16] hover:bg-white lg:inline-flex"
+              >
+                Ctrl+K
+              </button>
+            </div>
+            <ThemeToggle />
           </div>
         </div>
       </div>
@@ -319,6 +332,15 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                   </span>
                 )}
               </Link>
+
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("dalton:open-mini-cart"))}
+                aria-label="Open quick bag drawer"
+                className="hidden min-h-[42px] shrink-0 items-center justify-center rounded-xl border border-[#e5e6e1] bg-white px-2.5 text-[#191a16] transition-colors hover:bg-[#f6f6f3] md:inline-flex lg:min-h-[44px]"
+              >
+                <ShoppingBag className="h-4 w-4" />
+              </button>
 
               <Link
                 href="/cart"

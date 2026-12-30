@@ -7,6 +7,8 @@ import { useStore } from "./StoreProvider";
 export function ToastHost() {
   const { toast, dismissToast } = useStore();
   if (!toast) return null;
+  const showQuickBag =
+    /added .* to cart/i.test(toast.text) && !toast.undoLabel;
 
   return (
     <div
@@ -15,6 +17,18 @@ export function ToastHost() {
       className="no-print fixed bottom-20 left-1/2 z-[60] flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-2xl bg-[#191a16] px-4 py-3 text-sm font-semibold text-white shadow-xl lg:bottom-6"
     >
       <span className="truncate">{toast.text}</span>
+      {showQuickBag && (
+        <button
+          type="button"
+          onClick={() => {
+            dismissToast();
+            window.dispatchEvent(new Event("dalton:open-mini-cart"));
+          }}
+          className="shrink-0 rounded-lg bg-[#ffda24] px-2.5 py-1 text-xs font-extrabold text-[#191a16] hover:bg-[#ffce00]"
+        >
+          View bag
+        </button>
+      )}
       {toast.undoLabel && toast.onUndo && (
         <button
           type="button"

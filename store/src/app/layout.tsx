@@ -9,6 +9,9 @@ import { Footer } from "@/components/Footer";
 import { PinModal } from "@/components/PinModal";
 import { VariantModal } from "@/components/VariantModal";
 import { ToastHost } from "@/components/ToastHost";
+import { CommandPalette } from "@/components/CommandPalette";
+import { MiniCartDrawer } from "@/components/MiniCartDrawer";
+import { CompareTray } from "@/components/CompareTray";
 
 export const metadata: Metadata = {
   title: {
@@ -59,7 +62,14 @@ export default function RootLayout({
   }));
 
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("dalton.theme")==="dark"){document.documentElement.classList.add("dalton-dark")}}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
         <StoreProvider catalogIndex={catalogIndex} paymentMode={cfg.mode}>
           <a
@@ -77,6 +87,9 @@ export default function RootLayout({
           </main>
           <Footer />
           <MobileBottomNav />
+          <CompareTray />
+          <MiniCartDrawer />
+          <CommandPalette departments={navDepartments} />
           <PinModal />
           <VariantModal />
           <ToastHost />

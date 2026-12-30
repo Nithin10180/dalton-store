@@ -15,6 +15,7 @@ import {
 import { formatINR } from "@/lib/currency";
 import { MAX_QTY_PER_SKU, calculateQuote } from "@/lib/pricing";
 import { useStore } from "@/components/StoreProvider";
+import { CouponUnlockMeter } from "@/components/CouponUnlockMeter";
 
 export default function CartPage() {
   const router = useRouter();
@@ -243,6 +244,8 @@ export default function CartPage() {
 
         {/* Sticky Order & Coupon Summary */}
         <aside className="h-fit space-y-4 rounded-3xl border border-[#e5e6e1] bg-[#fafaf7] p-5 lg:sticky lg:top-[132px]">
+          <CouponUnlockMeter quote={quote} />
+
           <h2 className="flex items-center gap-2 text-base font-extrabold">
             <TicketPercent className="h-5 w-5 text-[#13724c]" />
             Coupons &amp; best offer

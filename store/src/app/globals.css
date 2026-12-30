@@ -296,3 +296,143 @@ html.dalton-reduced-motion .dragonite-pixel-gif {
   display: none !important;
   animation: none !important;
 }
+
+/* =========================================================
+   DALTON — Accessible Charcoal & Sunflower Dark Theme
+   Preserves #FFDA24 primary buttons with #191A16 contrast
+   ========================================================= */
+html.dalton-dark {
+  color-scheme: dark;
+  --ink: #f4f4f0;
+  --muted: #b5b8ae;
+  --soft: #1f201b;
+  --line: #34362e;
+}
+
+html.dalton-dark,
+html.dalton-dark body {
+  background-color: #141512;
+  color: #f4f4f0;
+}
+
+html.dalton-dark header,
+html.dalton-dark .bg-white,
+html.dalton-dark .bg-white\/95 {
+  background-color: #1c1d19 !important;
+  color: #f4f4f0;
+}
+
+html.dalton-dark .bg-\[\#fafaf7\],
+html.dalton-dark .bg-\[\#f6f6f3\],
+html.dalton-dark .bg-\[\#f4f4f1\],
+html.dalton-dark .dalton-surface {
+  background-color: #232520 !important;
+  color: #f4f4f0;
+}
+
+html.dalton-dark .bg-\[\#fff9dd\],
+html.dalton-dark .bg-\[\#fffdf0\],
+html.dalton-dark .bg-\[\#fff9dd\]\/60,
+html.dalton-dark .bg-\[\#fff9dd\]\/50,
+html.dalton-dark .bg-\[\#fff4b8\],
+html.dalton-dark .dalton-surface-soft {
+  background-color: #2d2914 !important;
+  color: #fff3b0 !important;
+}
+
+html.dalton-dark .border-\[\#e5e6e1\],
+html.dalton-dark .border-\[\#efefec\],
+html.dalton-dark .border-\[\#f0f0ec\],
+html.dalton-dark .border-\[\#d5d6d0\],
+html.dalton-dark .border-\[\#d8d9d2\],
+html.dalton-dark .border-\[\#f0df78\],
+html.dalton-dark .border-\[\#f2e284\],
+html.dalton-dark .border-\[\#e5cf5f\] {
+  border-color: #34362e !important;
+}
+
+html.dalton-dark .text-\[\#191a16\],
+html.dalton-dark .text-\[\#3f413c\],
+html.dalton-dark .text-\[\#474944\],
+html.dalton-dark .text-\[\#3d3106\],
+html.dalton-dark .text-\[\#4e3e08\],
+html.dalton-dark .text-\[\#5a460b\],
+html.dalton-dark .text-\[\#5c4a12\] {
+  color: #f4f4f0 !important;
+}
+
+html.dalton-dark .text-\[\#5c5f58\],
+html.dalton-dark .text-\[\#666962\],
+html.dalton-dark .text-\[\#51534d\] {
+  color: #b5b8ae !important;
+}
+
+html.dalton-dark .text-\[\#13724c\] {
+  color: #56d49b !important;
+}
+
+html.dalton-dark .bg-\[\#ffda24\],
+html.dalton-dark .hover\:bg-\[\#ffda24\]:hover,
+html.dalton-dark button.bg-\[\#ffda24\],
+html.dalton-dark a.bg-\[\#ffda24\] {
+  color: #191a16 !important;
+}
+
+/* Keep the dark count badge inside the yellow Cart button high-contrast white */
+html.dalton-dark [data-testid="header-cart-count"] {
+  background-color: #191a16 !important;
+  color: #ffffff !important;
+}
+
+/* Keep top utility bar translucent pills dark charcoal with crisp white text */
+html.dalton-dark .bg-white\/70 {
+  background-color: #262822 !important;
+  color: #f4f4f0 !important;
+  border-color: #3d4036 !important;
+}
+
+/* Keep hero banner floating pills crisp dark charcoal with light ink (or white w/ dark ink) */
+html.dalton-dark section[aria-label="Featured campaign"] .bg-white,
+html.dalton-dark section[aria-label="Featured campaign"] .bg-white\/90,
+html.dalton-dark section[aria-label="Featured campaign"] .bg-white\/95 {
+  background-color: #191a16 !important;
+  color: #f4f4f0 !important;
+}
+html.dalton-dark section[aria-label="Featured campaign"] .bg-white *,
+html.dalton-dark section[aria-label="Featured campaign"] .bg-white\/90 *,
+html.dalton-dark section[aria-label="Featured campaign"] .bg-white\/95 * {
+  color: #f4f4f0 !important;
+}
+
+/* Keep product card floating discount/action pills crisp dark */
+html.dalton-dark article .bg-white\/95 {
+  background-color: #1c1d19 !important;
+  color: #f4f4f0 !important;
+}
+
+/* Keep product packshots framed cleanly on light paper cards */
+html.dalton-dark article img {
+  background-color: #ffffff;
+}
+
+/* Ensure header logo wordmark stays bright in dark mode */
+html.dalton-dark header a[aria-label="DALTON home"] span {
+  color: #f4f4f0 !important;
+}
+
+html.dalton-dark input,
+html.dalton-dark select,
+html.dalton-dark textarea {
+  background-color: #1f201b;
+  color: #f4f4f0;
+}
+
+html.dalton-dark .dragonite-pixel-gif {
+  background-color: transparent !important;
+}
+
+/* Keep primary yellow hero campaign slide dark ink readable in dark mode */
+html.dalton-dark section[aria-label="Featured campaign"] a,
+html.dalton-dark section[aria-label="Featured campaign"] button {
+  border-color: rgba(25, 26, 22, 0.25);
+}
