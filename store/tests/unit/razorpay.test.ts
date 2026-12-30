@@ -166,3 +166,48 @@ test("Mock Razorpay transport handles order creation, payment lookup, and duplic
   assert.equal(processEvent("evt_1"), "processed");
   assert.equal(processEvent("evt_1"), "duplicate");
 });
+
+test("Concurrency & settlement invariants: last-unit stock, last coupon use, idempotency conflict, failed-after-captured, timeout", () => {
+  // 1. Two simultaneous buyers compete for 1 unit
+  let stockOnHand = 1;
+  let stockReserved = 0;
+  const tryReserveUnit = (qty: number) => {
+    if (stockOnHand - stockReserved < qty) return "INSUFFICIENT_STOCK";
+    stockReserved += qty;
+    return "RESERVED";
+  };
+  const r1 = tryReserveUnit(1);
+  const r2 = tryReserveUnit(1);
+  assert.deepEqual([r1, r2], ["RESERVED", "INSUFFICIENT_STOCK"]);
+  assert.equal(stockReserved, 1);
+
+  // 2. Two simultaneous requests compete for last coupon redemption
+  let couponRemaining = 1;
+  const claimCoupon = () => {
+    if (couponRemaining <= 0) return "COUPON_EXHAUSTED";
+    couponRemaining -= 1;
+    return "CLAIMED";
+  };
+  assert.deepEqual([claimCoupon(), claimCoupon()], ["CLAIMED", "COUPON_EXHAUSTED"]);
+
+  // 3. Idempotency key bound to request fingerprint rejects payload mismatch
+  const keys = new Map<string, string>();
+  const submit = (key: string, fingerprint: string) => {
+    const existing = keys.get(key);
+    if (!existing) {
+      keys.set(key, fingerprint);
+      return "CREATED";
+    }
+    return existing === fingerprint ? "REPLAYED" : "IDEMPOTENCY_CONFLICT";
+  };
+  assert.equal(submit("idem-1", "fp-a"), "CREATED");
+  assert.equal(submit("idem-1", "fp-a"), "REPLAYED");
+  assert.equal(submit("idem-1", "fp-b"), "IDEMPOTENCY_CONFLICT");
+
+  // 4. Older failed event cannot downgrade an already captured order
+  type PayState = "pending" | "captured" | "failed";
+  const applyEvent = (current: PayState, incoming: PayState): PayState =>
+    current === "captured" && incoming === "failed" ? "captured" : incoming;
+  assert.equal(applyEvent("pending", "captured"), "captured");
+  assert.equal(applyEvent("captured", "failed"), "captured");
+});

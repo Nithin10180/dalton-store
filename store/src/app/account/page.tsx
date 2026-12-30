@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   EyeOff,
@@ -23,6 +23,20 @@ export default function AccountPage() {
     resetAllDemoData,
   } = useStore();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [storageMode, setStorageMode] = useState<"local" | "supabase">("local");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/mode")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { storageMode?: "local" | "supabase" } | null) => {
+        if (active && data?.storageMode) setStorageMode(data.storageMode);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -32,11 +46,12 @@ export default function AccountPage() {
             <User className="h-7 w-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Demo Profile</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight">
+              {storageMode === "supabase" ? "Account" : "Demo Profile"}
+            </h1>
             <p className="text-xs text-[#5c5f58]">
-              {paymentMode === "demo"
-                ? "Device-only offline profile • Zero external credentials required"
-                : "Supabase Auth connected"}
+              Storage: {storageMode === "supabase" ? "Supabase Auth & Postgres configured" : "Device-only offline demo"} · Payments:{" "}
+              {paymentMode === "demo" ? "Simulated demo mode" : "Razorpay Test Mode"}
             </p>
           </div>
         </div>

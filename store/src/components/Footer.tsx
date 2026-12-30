@@ -72,7 +72,17 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/help#delivery" className="hover:underline">
-                  Delivery zones &amp; returns
+                  Delivery zones
+                </Link>
+              </li>
+              <li>
+                <Link href="/help#returns" className="hover:underline">
+                  Returns &amp; refunds
+                </Link>
+              </li>
+              <li>
+                <Link href="/help#privacy" className="hover:underline">
+                  Privacy &amp; terms
                 </Link>
               </li>
               <li>

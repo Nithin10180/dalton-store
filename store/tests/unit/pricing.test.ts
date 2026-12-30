@@ -108,3 +108,65 @@ test("discountPercent floors savings percentage and PIN lookup validates sample 
   assert.equal(lookupDeliveryZone("060068").validFormat, false);
   assert.equal(lookupDeliveryZone("999999").serviceable, false);
 });
+
+test("Exact coupon thresholds (below, exact, above), caps, disabled codes, and single-coupon rule", () => {
+  // DALTON10: ₹998.99 misses by 1 paisa, ₹999 gives ₹99.90, ₹3,000 hits ₹300 cap, ₹3,500 stays capped at ₹300
+  assert.equal(
+    calculateQuote([{ category: "Fashion", pricePaise: 99899, mrpPaise: 120000, quantity: 1 }], "DALTON10").discountPaise,
+    0
+  );
+  assert.equal(
+    calculateQuote([{ category: "Fashion", pricePaise: 99900, mrpPaise: 120000, quantity: 1 }], "dalton10").discountPaise,
+    9990
+  );
+  assert.equal(
+    calculateQuote([{ category: "Fashion", pricePaise: 99901, mrpPaise: 120000, quantity: 1 }], "DALTON10").discountPaise,
+    9990 // floor(99901 * 0.1) = 9990
+  );
+  assert.equal(
+    calculateQuote([{ category: "Fashion", pricePaise: 300000, mrpPaise: 350000, quantity: 1 }], "DALTON10").discountPaise,
+    30000
+  );
+  assert.equal(
+    calculateQuote([{ category: "Fashion", pricePaise: 350000, mrpPaise: 400000, quantity: 1 }], "DALTON10").discountPaise,
+    30000
+  );
+
+  // PLAY150: Sports scoped ₹1,498.99 misses, ₹1,499 hits ₹150, non-Sports ₹2,000 misses
+  assert.equal(
+    calculateQuote([{ category: "Sports", pricePaise: 149899, mrpPaise: 199900, quantity: 1 }], "PLAY150").discountPaise,
+    0
+  );
+  assert.equal(
+    calculateQuote([{ category: "Sports", pricePaise: 149900, mrpPaise: 199900, quantity: 1 }], "PLAY150").discountPaise,
+    15000
+  );
+  assert.equal(
+    calculateQuote([{ category: "Fashion", pricePaise: 200000, mrpPaise: 250000, quantity: 1 }], "PLAY150").discountPaise,
+    0
+  );
+
+  // WORK500: Computers scoped ₹9,998.99 misses, ₹9,999 hits ₹500, Audio ₹15,000 misses
+  assert.equal(
+    calculateQuote([{ category: "Computers", pricePaise: 999899, mrpPaise: 1200000, quantity: 1 }], "WORK500").discountPaise,
+    0
+  );
+  assert.equal(
+    calculateQuote([{ category: "Computers", pricePaise: 999900, mrpPaise: 1200000, quantity: 1 }], "WORK500").discountPaise,
+    50000
+  );
+  assert.equal(
+    calculateQuote([{ category: "Audio", pricePaise: 1500000, mrpPaise: 1800000, quantity: 1 }], "WORK500").discountPaise,
+    0
+  );
+
+  // Disabled coupon rejected cleanly & never stacked
+  const disabled = calculateQuote(
+    [{ category: "Computers", pricePaise: 1500000, mrpPaise: 1800000, quantity: 1 }],
+    "WORK500",
+    new Set(["WORK500"])
+  );
+  assert.equal(disabled.discountPaise, 0);
+  assert.equal(disabled.couponCode, "");
+  assert.equal(disabled.bestCoupon?.code, "DALTON10");
+});

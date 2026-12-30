@@ -14,15 +14,16 @@ store/
 ├── docs/screenshots/      # Representative privacy-safe responsive screenshots
 ├── licenses/              # ABO CC BY 4.0, ABO README, Lucide, Plus Jakarta Sans OFL
 ├── public/
+│   ├── animations/        # Transparent 48x48 pixel-art Dragonite GIF logo (24.6 KB)
 │   ├── fonts/             # Self-hosted Plus Jakarta Sans variable WOFF2
 │   ├── licenses/          # Publicly linked licence files
 │   └── products/          # 1,050 verified local WebP photos (21 departments)
-├── scripts/               # import-catalogue.mjs, validate-expansion.mjs, generate-seed-sql.mjs, create-test-users.mjs
+├── scripts/               # import-catalogue.mjs, validate-expansion.mjs, generate-seed-sql.mjs, seed-supabase.mjs, manage-admin.mjs, create-test-users.mjs
 ├── src/
-│   ├── app/               # Next.js App Router pages & Node.js API route handlers
-│   ├── components/        # StoreProvider, Header (+mega menu/drawer), ProductCard, CatalogBrowser, etc.
-│   └── lib/               # catalogue, config, currency, pricing, razorpay, search, serviceability, supabase, types
-├── supabase/              # 0001 schema+RLS, 0002 transactional RPCs, 0003 idempotent seed, tests/rls_smoke.sql
+│   ├── app/               # Next.js App Router pages (incl. /categories, /auth/*, /admin/login) & API route handlers
+│   ├── components/        # StoreProvider, Header (+CategoryRail/mega menu), AnimatedBrandLogo, FeaturedCampaign, ProductCarousel, QuickViewModal, etc.
+│   └── lib/               # auth, catalogue, config, currency, phone, pricing, razorpay, search, serviceability, supabase, types
+├── supabase/              # 0001..0005 migrations+RLS, transactional RPCs, idempotent seed, ADMIN-SETUP.md, tests/rls_smoke.sql
 └── tests/                 # unit/ (node:test + tsx) and e2e/ (Playwright)
 ```
 

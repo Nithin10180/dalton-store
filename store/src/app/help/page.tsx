@@ -52,23 +52,38 @@ export default function HelpPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[#e5e6e1] bg-white p-5 space-y-2 text-xs leading-relaxed text-[#3f413c]">
-          <h2 className="text-base font-extrabold text-[#191a16]">
-            Demo returns, privacy &amp; terms
-          </h2>
-          <p>
-            <strong>Returns:</strong> 7-day simulated return window on delivered demo orders.
-            Personal hygiene categories note unopened-item demo rules requiring review for real
-            retail use.
-          </p>
-          <p>
-            <strong>Privacy:</strong> No location permissions are requested, no sensitive search
-            terms appear on home suggestions, and no third-party analytics receive orders.
-          </p>
-          <p>
-            <strong>Payments:</strong> Default mode is offline simulation. Razorpay Test mode is
-            server-gated and rejects live keys.
-          </p>
+        <section className="rounded-3xl border border-[#e5e6e1] bg-white p-5 space-y-3 text-xs leading-relaxed text-[#3f413c]">
+          <div id="returns" className="scroll-mt-32">
+            <h2 className="text-base font-extrabold text-[#191a16]">Returns &amp; Refunds</h2>
+            <p className="mt-1">
+              7-day simulated return window on delivered demo orders. Personal hygiene categories
+              note unopened-item demo rules requiring review for real retail use. Refunds are only
+              simulated for demo orders or recorded via provider verification in connected Test Mode.
+            </p>
+          </div>
+          <div id="privacy" className="scroll-mt-32 border-t border-[#efefec] pt-2.5">
+            <h2 className="text-sm font-extrabold text-[#191a16]">Privacy Policy (Demo)</h2>
+            <p className="mt-1">
+              No location permissions are requested, no sensitive search terms appear on home
+              suggestions, delivery phone numbers remain unverified and masked in summaries, and
+              no third-party analytics receive orders or searches.
+            </p>
+          </div>
+          <div id="terms" className="scroll-mt-32 border-t border-[#efefec] pt-2.5">
+            <h2 className="text-sm font-extrabold text-[#191a16]">Terms of Demo Use</h2>
+            <p className="mt-1">
+              Personal non-commercial portfolio showcase. Prices, stock counts, brands pictured,
+              and receipts are illustrative only — no sale, endorsement, warranty, tax invoice, or
+              delivery obligation is created. Live payments are strictly rejected.
+            </p>
+          </div>
+          <div id="contact" className="scroll-mt-32 border-t border-[#efefec] pt-2.5">
+            <h2 className="text-sm font-extrabold text-[#191a16]">Contact</h2>
+            <p className="mt-1">
+              No commercial hotline, email desk, or WhatsApp/SMS support channel is operated for
+              this portfolio demo. Use the in-app support case form below to test case tracking.
+            </p>
+          </div>
           <Link href="/credits" className="inline-block font-extrabold underline">
             View full photo credits &amp; licences
           </Link>

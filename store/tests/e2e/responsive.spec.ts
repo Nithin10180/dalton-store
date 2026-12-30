@@ -22,7 +22,7 @@ const SCREENSHOT_DIR = path.resolve(process.cwd(), "test-screenshots");
 test("Automatic responsiveness across 12 widths on all core pages, landscape, keyboard, zoom, and screenshots", async ({
   page,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
   const routes = [

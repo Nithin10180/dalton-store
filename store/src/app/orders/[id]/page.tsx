@@ -12,10 +12,16 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatINR, formatISTDateTime } from "@/lib/currency";
+import { maskIndianMobile } from "@/lib/phone";
 import { useStore } from "@/components/StoreProvider";
 
-function maskPhone(phone: string): string {
-  return phone.length >= 4 ? `••••••${phone.slice(-4)}` : "••••";
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 export default function OrderDetailPage() {
@@ -64,24 +70,24 @@ export default function OrderDetailPage() {
 
   const downloadReceipt = () => {
     const html = `<!doctype html>
-<html lang="en-IN"><head><meta charset="utf-8"><title>DALTON Demo Receipt ${order.orderRef}</title>
+<html lang="en-IN"><head><meta charset="utf-8"><title>DALTON Demo Receipt ${escapeHtml(order.orderRef)}</title>
 <style>body{font-family:Arial,sans-serif;max-width:680px;margin:24px auto;padding:0 16px;color:#191a16}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border-bottom:1px solid #e5e6e1;padding:8px;text-align:left;font-size:13px}.note{background:#fff9dd;padding:12px;border-radius:8px;font-size:12px}</style></head>
 <body>
 <h1>DALTON — Demo Receipt</h1>
 <div class="note"><strong>Simulated Demo Order — Not a Tax Invoice.</strong> No real funds were collected and no goods are shipped.</div>
-<p><strong>Reference:</strong> ${order.orderRef}<br>
-<strong>Placed:</strong> ${formatISTDateTime(order.createdAt)} IST<br>
-<strong>Payment state:</strong> ${order.paymentState}<br>
-<strong>Fulfilment state:</strong> ${order.fulfilmentState}<br>
-<strong>Deliver to:</strong> ${order.addressSnapshot.recipient} (${maskPhone(order.addressSnapshot.phone)}), ${order.addressSnapshot.city} — ${order.addressSnapshot.pinCode}</p>
+<p><strong>Reference:</strong> ${escapeHtml(order.orderRef)}<br>
+<strong>Placed:</strong> ${escapeHtml(formatISTDateTime(order.createdAt))} IST<br>
+<strong>Payment state:</strong> ${escapeHtml(order.paymentState)}<br>
+<strong>Fulfilment state:</strong> ${escapeHtml(order.fulfilmentState)}<br>
+<strong>Deliver to:</strong> ${escapeHtml(order.addressSnapshot.recipient)} (${escapeHtml(maskIndianMobile(order.addressSnapshot.phone))}), ${escapeHtml(order.addressSnapshot.city)} — ${escapeHtml(order.addressSnapshot.pinCode)}</p>
 <table><thead><tr><th>Item</th><th>Variant</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>
-${order.lines.map((l) => `<tr><td>${l.title} (${l.productId})</td><td>${l.variantLabel}</td><td>${l.quantity}</td><td>${formatINR(l.unitPricePaise)}</td><td>${formatINR(l.lineTotalPaise)}</td></tr>`).join("")}
+${order.lines.map((l) => `<tr><td>${escapeHtml(l.title)} (${escapeHtml(l.productId)})</td><td>${escapeHtml(l.variantLabel)}</td><td>${l.quantity}</td><td>${escapeHtml(formatINR(l.unitPricePaise))}</td><td>${escapeHtml(formatINR(l.lineTotalPaise))}</td></tr>`).join("")}
 </tbody></table>
-<p>MRP: ${formatINR(order.mrpPaise)}<br>
-Selling subtotal: ${formatINR(order.subtotalPaise)}<br>
-${order.discountPaise ? `Coupon (${order.couponCode}): −${formatINR(order.discountPaise)}<br>` : ""}
-Delivery: ${order.shippingPaise ? formatINR(order.shippingPaise) : "Free"}<br>
-<strong>Total: ${formatINR(order.totalPaise)}</strong></p>
+<p>MRP: ${escapeHtml(formatINR(order.mrpPaise))}<br>
+Selling subtotal: ${escapeHtml(formatINR(order.subtotalPaise))}<br>
+${order.discountPaise ? `Coupon (${escapeHtml(order.couponCode)}): −${escapeHtml(formatINR(order.discountPaise))}<br>` : ""}
+Delivery: ${order.shippingPaise ? escapeHtml(formatINR(order.shippingPaise)) : "Free"}<br>
+<strong>Total: ${escapeHtml(formatINR(order.totalPaise))}</strong></p>
 </body></html>`;
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -328,7 +334,7 @@ Delivery: ${order.shippingPaise ? formatINR(order.shippingPaise) : "Free"}<br>
               {order.addressSnapshot.city}, {order.addressSnapshot.state} —{" "}
               {order.addressSnapshot.pinCode}
             </p>
-            <p className="text-[#5c5f58]">Mobile: {maskPhone(order.addressSnapshot.phone)}</p>
+            <p className="text-[#5c5f58]">Mobile: {maskIndianMobile(order.addressSnapshot.phone)}</p>
           </div>
 
           <div className="space-y-1.5 border-t border-[#e5e6e1] pt-3 text-sm">

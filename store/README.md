@@ -35,8 +35,8 @@ npm run start -- -p 3107 -H 127.0.0.1
 | `npm run db:create-test-users` | Owner-only helper to create two Supabase test accounts with generated random passwords |
 | `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`) |
 | `npm run lint` | ESLint check (`next lint`) |
-| `npm run test:unit` | Run 16 Node/TSX unit tests (catalogue, pricing, search, Razorpay mocks) |
-| `npm run test:e2e` | Run Playwright E2E, API smoke, and 10-width responsive verification |
+| `npm run test:unit` | Run 20 Node/TSX unit tests (catalogue, pricing boundaries, search, Razorpay mocks & invariants) |
+| `npm run test:e2e` | Run all 6 Playwright E2E suites (API smoke, navigation, Dragonite logo, flows, keyboard/budget, 12-width responsive) |
 | `npm run build` | Production Next.js build |
 | `npm run verify` | Run `typecheck`, `lint`, `test:unit`, and `build` |
 
@@ -65,7 +65,7 @@ Run SQL migrations in order (`supabase/0001_initial_schema.sql`, `supabase/0002_
 - **Detected existing Git root:** `C:/Users/91934` (no nested `.git` repository was created inside `DALTON/` or `store/`).
 - **Vercel Root Directory relative to current Git root:** `OneDrive/Desktop/rag_project/DALTON/store`
 - **Vercel Root Directory if `DALTON/` is later made its own repo root:** `store`
-- **Measured `store/` source size (excluding `node_modules/`, `.next/`, test output):** `36.97 MB` (`public/` 34.63 MB, `data/` 1.94 MB, `src/` 409.5 KB) — comfortably under the 100 MB Vercel Hobby CLI upload ceiling.
+- **Measured `store/` source size (excluding `node_modules/`, `.next/`, test output, `.env.local`):** `42.92 MB` (`1,193` files: `public/` 34.65 MB, `data/` 1.94 MB, `src/` 0.5 MB, `supabase/` 2.89 MB, `docs/` 2.57 MB) — comfortably under the 100 MB Vercel Hobby CLI upload ceiling.
 - **Provider limits to verify before deploying:** Vercel Hobby is personal/non-commercial only (`https://vercel.com/legal/terms`, `https://vercel.com/docs/limits`). Supabase Free projects pause after inactivity (`https://supabase.com/pricing`). Live Razorpay processing requires a reviewed commercial deployment, business onboarding, and applicable fees (`https://razorpay.com/pricing/`).
 
 ## Commercial Readiness Checklist (Not Enabled)
