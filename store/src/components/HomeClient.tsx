@@ -4,8 +4,6 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Layers,
   Scale,
   SlidersHorizontal,
@@ -15,35 +13,47 @@ import {
 } from "lucide-react";
 import { discountPercent, formatINR } from "@/lib/currency";
 import { CURATED_KITS } from "@/lib/pricing";
+import { FeaturedCampaign } from "./FeaturedCampaign";
 import { ProductCard } from "./ProductCard";
+import { ProductCarousel } from "./ProductCarousel";
+import { QuickViewModal } from "./QuickViewModal";
 import { useStore, type CatalogIndexItem } from "./StoreProvider";
 import type { NavDepartment } from "./Header";
 
-const HERO_META = [
-  { id: "DLT-001", tag: "The audio edit", line1: "Big sound.", line2: "Small price.", bg: "#FFDA24", fg: "#191A16" },
-  { id: "DLT-047", tag: "Running essentials", line1: "Pick up", line2: "the pace.", bg: "#B91C2E", fg: "#FFFFFF" },
-  { id: "DLT-014", tag: "Desk essentials", line1: "Make every", line2: "key count.", bg: "#F1EEEB", fg: "#191A16" },
-  { id: "DLT-026", tag: "The gaming edit", line1: "Ready for", line2: "round two?", bg: "#F5B914", fg: "#191A16" },
-] as const;
+export interface HomeShelves {
+  todaysDeals: CatalogIndexItem[];
+  under499: CatalogIndexItem[];
+  under999: CatalogIndexItem[];
+  under1999: CatalogIndexItem[];
+  bestDiscounts: CatalogIndexItem[];
+  electronicsZone: CatalogIndexItem[];
+  mensFashion: CatalogIndexItem[];
+  womensFashion: CatalogIndexItem[];
+  kidsCollection: CatalogIndexItem[];
+  sportsEssentials: CatalogIndexItem[];
+  marvelCollection: CatalogIndexItem[];
+  gamingZone: CatalogIndexItem[];
+  homeEssentials: CatalogIndexItem[];
+  recommendedForYou: CatalogIndexItem[];
+}
 
 export function HomeClient({
   featuredProducts,
   heroProducts,
   departments,
+  shelves,
 }: {
   featuredProducts: CatalogIndexItem[];
   heroProducts: CatalogIndexItem[];
   departments: NavDepartment[];
+  shelves: HomeShelves;
 }) {
   const { state, catalogMap, clearRecentlyViewed, getEffectivePrice } = useStore();
-  const [slide, setSlide] = useState(0);
   const [under1000, setUnder1000] = useState(false);
   const [sort, setSort] = useState<"featured" | "asc" | "desc" | "off">("featured");
   const [limit, setLimit] = useState(24);
-
-  const heroMeta = HERO_META[slide] ?? HERO_META[0];
-  const heroProd =
-    heroProducts.find((p) => p.id === heroMeta.id) ?? heroProducts[0];
+  const [quickViewProduct, setQuickViewProduct] =
+    useState<CatalogIndexItem | null>(null);
 
   const displayedProducts = useMemo(() => {
     let list = [...featuredProducts];
@@ -69,118 +79,57 @@ export function HomeClient({
       state.recentlyViewed
         .map((id) => catalogMap.get(id))
         .filter((x): x is CatalogIndexItem => Boolean(x))
-        .slice(0, 6),
+        .slice(0, 8),
     [state.recentlyViewed, catalogMap]
   );
 
-  const heroPrice = heroProd ? getEffectivePrice(heroProd) : 0;
-  const heroOff = heroProd
-    ? discountPercent(Math.max(heroProd.mrpPaise, heroPrice), heroPrice)
-    : 0;
+  // Derive Wishlist Recommendations locally from the same department(s) as saved items
+  const wishlistRecs = useMemo(() => {
+    if (state.saved.length === 0) return [];
+    const savedSet = new Set(state.saved);
+    const savedDepts = new Set(
+      state.saved
+        .map((id) => catalogMap.get(id)?.category)
+        .filter((c): c is string => Boolean(c))
+    );
+    const out: CatalogIndexItem[] = [];
+    for (const p of catalogMap.values()) {
+      if (savedDepts.has(p.category) && !savedSet.has(p.id)) {
+        out.push(p);
+        if (out.length >= 8) break;
+      }
+    }
+    return out;
+  }, [state.saved, catalogMap]);
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Responsive Yellow Hero Campaign (rotates ONLY on user input) */}
-      {heroProd && (
-        <section
-          aria-label="Featured campaign"
-          style={{ backgroundColor: heroMeta.bg, color: heroMeta.fg }}
-          className="relative overflow-hidden rounded-3xl p-5 sm:p-7 lg:grid lg:min-h-[360px] lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-8 lg:p-10"
-        >
-          <div className="relative z-10 flex flex-col items-start gap-3 sm:gap-4">
-            <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em]">
-              <span className="h-[2px] w-6 bg-current" aria-hidden="true" />
-              {heroMeta.tag}
-            </span>
-            <h1 className="text-[clamp(2rem,5.8vw,4.35rem)] font-extrabold leading-[1.01] tracking-[-0.06em]">
-              {heroMeta.line1}
-              <br />
-              {heroMeta.line2}
-            </h1>
-            <p className="max-w-md text-[13.5px] font-medium opacity-90 sm:text-[15px]">
-              {heroProd.title} ·{" "}
-              <strong className="font-extrabold">{formatINR(heroPrice)}</strong>
-              {heroProd.mrpPaise > heroPrice && (
-                <s className="ml-2 opacity-70">{formatINR(heroProd.mrpPaise)}</s>
-              )}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href={`/product/${heroProd.slug}`}
-                style={{ backgroundColor: heroMeta.fg, color: heroMeta.bg }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-sm font-extrabold transition-opacity hover:opacity-90"
-              >
-                Shop now
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/offers"
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-current/25 px-4 text-xs font-extrabold hover:bg-black/5"
-              >
-                View coupons
-              </Link>
-            </div>
-          </div>
+    <div className="space-y-8 lg:space-y-10">
+      {/* Interactive Hero Campaign (auto-rotates every 6s with pause, swipe, click image/headline/price) */}
+      <FeaturedCampaign heroProducts={heroProducts} />
 
-          <div className="relative mt-5 flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-2xl bg-white/15 lg:mt-0 lg:aspect-[16/11] lg:bg-transparent">
-            <img
-              src={heroProd.image}
-              alt={heroProd.imageAlt}
-              width={heroProd.width}
-              height={heroProd.height}
-              loading="eager"
-              fetchPriority="high"
-              className="h-full w-full rounded-2xl object-cover lg:shadow-lg"
-            />
-            {heroOff > 0 && (
-              <div className="absolute right-3 top-3 grid h-16 w-16 rotate-[10deg] place-content-center rounded-full bg-white text-center text-[#191a16] shadow-md sm:h-20 sm:w-20">
-                <span className="text-lg font-extrabold leading-none tracking-tight sm:text-2xl">
-                  {heroOff}%
-                </span>
-                <span className="text-[10px] font-extrabold uppercase sm:text-xs">
-                  OFF
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Slide controls (user-driven only) */}
-          <div className="mt-4 flex items-center justify-end gap-2 lg:absolute lg:bottom-5 lg:right-6 lg:mt-0">
-            <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-extrabold text-[#191a16]">
-              0{slide + 1} / 0{HERO_META.length}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setSlide((prev) => (prev - 1 + HERO_META.length) % HERO_META.length)
-              }
-              aria-label="Previous campaign"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#191a16] shadow-sm hover:bg-white"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlide((prev) => (prev + 1) % HERO_META.length)}
-              aria-label="Next campaign"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#191a16] shadow-sm hover:bg-white"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Compact Coupon Strip */}
+      {/* Interactive Coupon Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f2e284] bg-[#fff9dd] px-4 py-3 text-[13px]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="inline-flex items-center gap-2 font-semibold text-[#191a16]">
+          <Link
+            href="/offers#coupon-DALTON10"
+            className="inline-flex min-h-10 flex-wrap items-center gap-2 font-semibold text-[#191a16] hover:underline"
+          >
             <TicketPercent className="h-5 w-5 shrink-0" />
-            Save 10% on ₹999+ with <strong className="tracking-wide">DALTON10</strong>
-          </span>
-          <span className="hidden text-xs font-medium text-[#5c4a12] md:inline">
-            • <strong>PLAY150</strong> Sports ₹1,499+ • <strong>WORK500</strong> Computers ₹9,999+
-          </span>
+            Save 10% on ₹999+ with{" "}
+            <strong className="tracking-wide">DALTON10</strong>
+          </Link>
+          <Link
+            href="/offers#coupon-PLAY150"
+            className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-[#5c4a12] hover:underline"
+          >
+            <strong>PLAY150</strong> Sports ₹1,499+
+          </Link>
+          <Link
+            href="/offers#coupon-WORK500"
+            className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-[#5c4a12] hover:underline"
+          >
+            <strong>WORK500</strong> Computers ₹9,999+
+          </Link>
         </div>
         <Link
           href="/offers"
@@ -201,8 +150,12 @@ export function HomeClient({
             <Layers className="h-4 w-4 text-[#191a16]" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-extrabold">Build a kit</span>
-            <span className="block truncate text-[11px] text-[#5c5f58]">3 editable bundles</span>
+            <span className="block truncate text-[13px] font-extrabold">
+              Build a kit
+            </span>
+            <span className="block truncate text-[11px] text-[#5c5f58]">
+              3 editable bundles
+            </span>
           </span>
         </Link>
         <Link
@@ -213,8 +166,12 @@ export function HomeClient({
             <Wallet className="h-4 w-4 text-[#191a16]" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-extrabold">Shop by budget</span>
-            <span className="block truncate text-[11px] text-[#5c5f58]">Delivered price calc</span>
+            <span className="block truncate text-[13px] font-extrabold">
+              Shop by budget
+            </span>
+            <span className="block truncate text-[11px] text-[#5c5f58]">
+              Delivered price calc
+            </span>
           </span>
         </Link>
         <Link
@@ -225,7 +182,9 @@ export function HomeClient({
             <Scale className="h-4 w-4 text-[#191a16]" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-extrabold">Compare items</span>
+            <span className="block truncate text-[13px] font-extrabold">
+              Compare items
+            </span>
             <span className="block truncate text-[11px] text-[#5c5f58]">
               Up to 3 ({state.compareIds.length}/3)
             </span>
@@ -239,13 +198,48 @@ export function HomeClient({
             MVL
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-extrabold">Marvel edit</span>
-            <span className="block truncate text-[11px] text-[#5c5f58]">Bedding &amp; roadmap</span>
+            <span className="block truncate text-[13px] font-extrabold">
+              Marvel edit
+            </span>
+            <span className="block truncate text-[11px] text-[#5c5f58]">
+              Bedding &amp; roadmap
+            </span>
           </span>
         </Link>
       </div>
 
-      {/* Featured Picks Shelf */}
+      {/* Continue Shopping / Recently Viewed */}
+      {recentItems.length > 0 && (
+        <section aria-labelledby="recent-heading">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2
+              id="recent-heading"
+              className="text-xl font-extrabold tracking-tight sm:text-2xl"
+            >
+              Continue shopping &amp; recently viewed
+            </h2>
+            <button
+              type="button"
+              onClick={clearRecentlyViewed}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e5e6e1] px-3 text-xs font-bold text-[#5c5f58] hover:text-[#191a16]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Clear
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {recentItems.slice(0, 5).map((p) => (
+              <ProductCard
+                key={p.id}
+                product={p}
+                onQuickView={setQuickViewProduct}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Featured Picks Grid (24 initial + Show more) */}
       <section aria-labelledby="featured-heading">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-baseline gap-2.5">
@@ -300,7 +294,12 @@ export function HomeClient({
         <div className="product-grid-shell">
           <div className="dalton-grid dalton-grid-full">
             {displayedProducts.slice(0, limit).map((p, idx) => (
-              <ProductCard key={p.id} product={p} eager={idx < 4} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                eager={idx < 4}
+                onQuickView={setQuickViewProduct}
+              />
             ))}
           </div>
         </div>
@@ -319,15 +318,212 @@ export function HomeClient({
         )}
       </section>
 
-      {/* Curated Kits Band */}
-      <section aria-labelledby="kits-heading" className="rounded-3xl bg-[#f6f6f3] p-5 sm:p-7">
+      {/* Shop by Category — All 21 Departments */}
+      <section aria-labelledby="depts-heading">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="depts-heading"
+            className="text-xl font-extrabold tracking-tight sm:text-2xl"
+          >
+            Shop by category ({departments.length} departments)
+          </h2>
+          <Link
+            href="/categories"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline"
+          >
+            Browse subcategories <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
+          {departments.map((dept) => (
+            <Link
+              key={dept.slug}
+              href={`/category/${dept.slug}`}
+              className="flex min-h-[76px] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-[#efefec] bg-white p-2.5 transition-colors hover:border-[#191a16] hover:bg-[#fff9dd]/40 sm:flex-col sm:items-start sm:p-3"
+            >
+              <img
+                src={dept.coverImage}
+                alt=""
+                loading="lazy"
+                className="h-12 w-12 shrink-0 rounded-xl bg-[#f6f6f3] object-contain p-1 sm:h-16 sm:w-full"
+              />
+              <div className="w-full min-w-0">
+                <p className="truncate text-[12.5px] font-extrabold text-[#191a16]">
+                  {dept.display}
+                </p>
+                <p className="text-[11px] font-semibold text-[#666962]">
+                  {dept.demoProducts} items
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Dynamic Merchandising Carousels (distinct slices, real catalogue products) */}
+      <ProductCarousel
+        id="todays-deals"
+        title="Today’s deals"
+        subtitle="Real markdowns computed from illustrative demo MRP."
+        products={shelves.todaysDeals}
+        viewAllHref="/search?sort=discount"
+        onQuickView={setQuickViewProduct}
+        accentClass="bg-[#fff9dd]/60 border border-[#f2e284]"
+      />
+
+      <ProductCarousel
+        id="under-499"
+        title="Under ₹499"
+        subtitle="Budget everyday picks."
+        products={shelves.under499}
+        viewAllHref="/search?maxPrice=499"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="under-999"
+        title="Under ₹999"
+        subtitle="Popular finds under a thousand."
+        products={shelves.under999}
+        viewAllHref="/search?minPrice=500&maxPrice=999"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="under-1999"
+        title="Under ₹1,999"
+        subtitle="Step-up upgrades eligible for DALTON10."
+        products={shelves.under1999}
+        viewAllHref="/search?minPrice=1000&maxPrice=1999"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="best-discounts"
+        title="Best discounts"
+        subtitle="Biggest percentage off MRP across departments."
+        products={shelves.bestDiscounts}
+        viewAllHref="/search?sort=discount"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="electronics-zone"
+        title="Electronics zone"
+        subtitle="Computers, mobiles, audio & accessories."
+        products={shelves.electronicsZone}
+        viewAllHref="/category/electronics"
+        onQuickView={setQuickViewProduct}
+        accentClass="bg-[#f6f6f3]"
+      />
+
+      <ProductCarousel
+        id="mens-fashion"
+        title="Men’s fashion"
+        subtitle="Shirts, T-shirts, trousers & unisex matches."
+        products={shelves.mensFashion}
+        viewAllHref="/search?audience=Men&dept=fashion"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="womens-fashion"
+        title="Women’s fashion"
+        subtitle="Everyday styles, ethnic wear & unisex matches."
+        products={shelves.womensFashion}
+        viewAllHref="/search?audience=Women&dept=fashion"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="kids-collection"
+        title="Kids collection"
+        subtitle="Apparel, school bags, footwear & room finds."
+        products={shelves.kidsCollection}
+        viewAllHref="/category/kids"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="sports-essentials"
+        title="Sports essentials"
+        subtitle="Eligible for PLAY150 on Sports subtotals ₹1,499+."
+        products={shelves.sportsEssentials}
+        viewAllHref="/category/sports"
+        onQuickView={setQuickViewProduct}
+      />
+
+      {/* Marvel Collection (ONLY verified real catalogue items DLT-799 & DLT-800) */}
+      <section
+        aria-labelledby="marvel-heading"
+        className="rounded-3xl bg-[#191a16] p-5 text-white sm:p-7"
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="inline-block rounded bg-[#ffda24] px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#191a16]">
+              Verified stock only
+            </span>
+            <h2
+              id="marvel-heading"
+              className="mt-1.5 text-xl font-extrabold tracking-tight sm:text-2xl"
+            >
+              Marvel collection
+            </h2>
+            <p className="text-xs text-white/75">
+              Stocked Spider-Man bedding today; apparel &amp; footwear ideas stay in the
+              unpublished admin roadmap.
+            </p>
+          </div>
+          <Link
+            href="/collections/marvel"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#ffda24] px-4 text-xs font-extrabold text-[#191a16]"
+          >
+            View Marvel edit <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
+          {shelves.marvelCollection.map((p) => (
+            <div key={p.id} className="text-[#191a16]">
+              <ProductCard product={p} onQuickView={setQuickViewProduct} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <ProductCarousel
+        id="gaming-zone"
+        title="Gaming & entertainment zone"
+        subtitle="Consoles, controllers, instruments & desk gear."
+        products={shelves.gamingZone}
+        viewAllHref="/category/entertainment"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <ProductCarousel
+        id="home-essentials"
+        title="Home essentials"
+        subtitle="Kitchen, lighting, bedding, décor & desk."
+        products={shelves.homeEssentials}
+        viewAllHref="/category/home-living"
+        onQuickView={setQuickViewProduct}
+      />
+
+      {/* Frequently Bought Together / Build Your Own Kit */}
+      <section
+        aria-labelledby="kits-heading"
+        className="rounded-3xl bg-[#f6f6f3] p-5 sm:p-7"
+      >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="kits-heading" className="text-xl font-extrabold tracking-tight sm:text-2xl">
-              Curated editable kits
+            <h2
+              id="kits-heading"
+              className="text-xl font-extrabold tracking-tight sm:text-2xl"
+            >
+              Frequently bought together · Build your own kit
             </h2>
             <p className="mt-1 text-xs text-[#5c5f58] sm:text-sm">
-              Real SKUs grouped for easy setup. Remove pieces, check stock, and apply the best coupon.
+              Real SKUs grouped for easy setup. Toggle items, check stock, and apply the
+              best coupon.
             </p>
           </div>
           <Link
@@ -343,7 +539,10 @@ export function HomeClient({
             const kitItems = kit.productIds
               .map((id) => catalogMap.get(id))
               .filter((x): x is CatalogIndexItem => Boolean(x));
-            const rawSum = kitItems.reduce((s, p) => s + getEffectivePrice(p), 0);
+            const rawSum = kitItems.reduce(
+              (s, p) => s + getEffectivePrice(p),
+              0
+            );
             return (
               <Link
                 key={kit.id}
@@ -377,60 +576,30 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* Browse all 21 departments */}
-      <section aria-labelledby="depts-heading">
-        <h2 id="depts-heading" className="text-xl font-extrabold tracking-tight sm:text-2xl">
-          All 21 departments
-        </h2>
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
-          {departments.map((dept) => (
-            <Link
-              key={dept.slug}
-              href={`/category/${dept.slug}`}
-              className="flex min-h-[76px] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-[#efefec] bg-white p-2.5 transition-colors hover:border-[#191a16] hover:bg-[#fff9dd]/40 sm:flex-col sm:items-start sm:p-3"
-            >
-              <img
-                src={dept.coverImage}
-                alt=""
-                loading="lazy"
-                className="h-12 w-12 shrink-0 rounded-xl bg-[#f6f6f3] object-contain p-1 sm:h-16 sm:w-full"
-              />
-              <div className="w-full min-w-0">
-                <p className="truncate text-[12.5px] font-extrabold text-[#191a16]">
-                  {dept.display}
-                </p>
-                <p className="text-[11px] font-semibold text-[#666962]">
-                  {dept.demoProducts} items
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Recently Viewed (clearable) */}
-      {recentItems.length > 0 && (
-        <section aria-labelledby="recent-heading">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 id="recent-heading" className="text-xl font-extrabold tracking-tight">
-              Recently viewed
-            </h2>
-            <button
-              type="button"
-              onClick={clearRecentlyViewed}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e5e6e1] px-3 text-xs font-bold text-[#5c5f58] hover:text-[#191a16]"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Clear history
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {recentItems.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
+      {wishlistRecs.length > 0 && (
+        <ProductCarousel
+          id="wishlist-recs"
+          title="Wishlist recommendations"
+          subtitle="More from departments you saved."
+          products={wishlistRecs}
+          viewAllHref="/saved"
+          onQuickView={setQuickViewProduct}
+        />
       )}
+
+      <ProductCarousel
+        id="recommended-for-you"
+        title="Recommended for you"
+        subtitle="Cross-department picks from verified catalogue stock."
+        products={shelves.recommendedForYou}
+        viewAllHref="/search"
+        onQuickView={setQuickViewProduct}
+      />
+
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
     </div>
   );
 }

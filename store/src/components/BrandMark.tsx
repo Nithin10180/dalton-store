@@ -1,4 +1,16 @@
-export function BrandMark({ compact = false }: { compact?: boolean }) {
+import { AnimatedBrandLogo } from "./AnimatedBrandLogo";
+
+export function BrandMark({
+  compact = false,
+  animated = false,
+}: {
+  compact?: boolean;
+  animated?: boolean;
+}) {
+  if (animated) {
+    return <AnimatedBrandLogo compact={compact} />;
+  }
+
   return (
     <span className="inline-flex items-center gap-1.5 font-extrabold tracking-tight text-[#191a16]">
       <svg

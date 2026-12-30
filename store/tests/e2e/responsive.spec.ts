@@ -6,9 +6,11 @@ const WIDTHS = [
   { width: 320, height: 700 },
   { width: 360, height: 740 },
   { width: 390, height: 844 },
+  { width: 430, height: 932 },
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1280, height: 800 },
+  { width: 1283, height: 800 },
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
   { width: 1536, height: 864 },
@@ -17,7 +19,7 @@ const WIDTHS = [
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "test-screenshots");
 
-test("Automatic responsiveness across 10 widths on all core pages, landscape, keyboard, zoom, and screenshots", async ({
+test("Automatic responsiveness across 12 widths on all core pages, landscape, keyboard, zoom, and screenshots", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -25,6 +27,7 @@ test("Automatic responsiveness across 10 widths on all core pages, landscape, ke
 
   const routes = [
     { path: "/", name: "home" },
+    { path: "/categories", name: "categories" },
     { path: "/search?q=t-shirt", name: "search" },
     { path: "/product/DLT-032", name: "product" },
     { path: "/offers", name: "offers" },
@@ -77,7 +80,7 @@ test("Automatic responsiveness across 10 widths on all core pages, landscape, ke
       }
       if (
         [390, 768, 1366, 1920].includes(vp.width) &&
-        ["home", "search", "product", "offers"].includes(r.name)
+        ["home", "categories", "search", "product", "offers"].includes(r.name)
       ) {
         await page.screenshot({
           path: path.join(SCREENSHOT_DIR, `${r.name}-${vp.width}x${vp.height}.png`),
@@ -137,7 +140,7 @@ test("Automatic responsiveness across 10 widths on all core pages, landscape, ke
   // Keyboard accessibility check: Categories mega menu open + Escape close
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Categories" }).click();
+  await page.getByRole("button", { name: "Categories", exact: true }).click();
   await expect(page.getByRole("region", { name: /mega menu/i })).toBeVisible();
   await page.screenshot({
     path: path.join(SCREENSHOT_DIR, "megamenu-1366x768.png"),
@@ -145,6 +148,21 @@ test("Automatic responsiveness across 10 widths on all core pages, landscape, ke
   });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: /mega menu/i })).toBeHidden();
+
+  // Capture Featured Picks / product cards at desktop and mobile
+  await page.locator("#featured-heading").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, "cards-1366x768.png"),
+    fullPage: false,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#featured-heading").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, "cards-390x844.png"),
+    fullPage: false,
+  });
 
   expect(overflowFindings, `Horizontal overflows:\n${overflowFindings.join("\n")}`).toEqual([]);
 });

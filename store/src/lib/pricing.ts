@@ -55,7 +55,16 @@ export const CURATED_KITS: KitDefinition[] = [
   },
 ];
 
-export const HERO_CAMPAIGN_IDS = ["DLT-001", "DLT-047", "DLT-014", "DLT-026"] as const;
+export const HERO_CAMPAIGN_IDS = [
+  "DLT-001",
+  "DLT-047",
+  "DLT-014",
+  "DLT-026",
+  "DLT-008",
+  "DLT-020",
+  "DLT-070",
+  "DLT-090",
+] as const;
 export const FEATURED_LEAD_IDS = [
   "DLT-047",
   "DLT-014",

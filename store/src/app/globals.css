@@ -163,3 +163,136 @@ body {
     background: #ffffff !important;
   }
 }
+
+/* =========================================================
+   DALTON — Pixel-Art Dragonite GIF Animated Logo
+   Transparent 48x48 sprite, sharp pixelated rendering,
+   D slides RIGHT -> Dragonite enters LEFT -> 2.58s cycle
+   ========================================================= */
+
+.dragonite-pixel-gif {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  background: transparent;
+}
+
+.dragonite-d-icon {
+  transform-origin: 50% 62%;
+}
+
+.dragonite-d-idle {
+  transform: translate3d(0, 0, 0) rotate(0deg);
+  opacity: 1;
+}
+
+.dragonite-d-entering {
+  animation: dragonite-d-exit-right 420ms cubic-bezier(0.32, 0.02, 0.42, 1) forwards;
+}
+
+.dragonite-d-playing {
+  transform: translate3d(124%, 0, 0) rotate(8deg);
+  opacity: 0;
+}
+
+.dragonite-d-exiting {
+  animation: dragonite-d-return-left 460ms cubic-bezier(0.34, 1.45, 0.64, 1) forwards;
+}
+
+@keyframes dragonite-d-exit-right {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(12%, 0, 0) rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(124%, 0, 0) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes dragonite-d-return-left {
+  0% {
+    transform: translate3d(-120%, 0, 0) rotate(-6deg);
+    opacity: 0.2;
+  }
+  68% {
+    transform: translate3d(5%, 0, 0) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.dragonite-gif-entering {
+  animation: dragonite-gif-in-left 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dragonite-gif-playing {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  animation: dragonite-silhouette-glow 2580ms ease-in-out both;
+}
+
+.dragonite-gif-exiting {
+  animation: dragonite-gif-out-right 460ms cubic-bezier(0.36, 0, 0.66, -0.1) forwards;
+}
+
+@keyframes dragonite-gif-in-left {
+  0% {
+    transform: translate3d(-118%, 0, 0);
+    opacity: 0.15;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes dragonite-gif-out-right {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(120%, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* Subtle drop-shadow hugs the transparent pixel silhouette instead of a rectangular box */
+@keyframes dragonite-silhouette-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 0 rgba(255, 218, 36, 0));
+  }
+  38%, 74% {
+    filter: drop-shadow(0 0 4px rgba(255, 218, 36, 0.72));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dragonite-d-icon {
+    transform: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .dragonite-pixel-gif {
+    display: none !important;
+    animation: none !important;
+  }
+}
+
+html.dalton-reduced-motion .dragonite-d-icon {
+  transform: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+html.dalton-reduced-motion .dragonite-pixel-gif {
+  display: none !important;
+  animation: none !important;
+}

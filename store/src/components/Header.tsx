@@ -20,6 +20,7 @@ import { formatINR } from "@/lib/currency";
 import type { SearchSuggestion } from "@/lib/search";
 import type { Department } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
+import { CategoryRail } from "./CategoryRail";
 import { useStore } from "./StoreProvider";
 
 export interface NavDepartment extends Department {
@@ -65,6 +66,26 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
   // Mobile Categories drawer state
   const [drawerDeptSlug, setDrawerDeptSlug] = useState<string | null>(null);
   const [drawerFilter, setDrawerFilter] = useState("");
+  const productCount = departments
+    .reduce((sum, dept) => sum + dept.demoProducts, 0)
+    .toLocaleString("en-IN");
+
+  useEffect(() => {
+    if (!categoriesDrawerOpen) {
+      setDrawerDeptSlug(null);
+      setDrawerFilter("");
+    }
+  }, [categoriesDrawerOpen]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    function closeMenus() {
+      setMegaOpen(false);
+      setCategoriesDrawerOpen(false);
+    }
+    desktop.addEventListener("change", closeMenus);
+    return () => desktop.removeEventListener("change", closeMenus);
+  }, [setCategoriesDrawerOpen]);
 
   const activeMegaDept = useMemo(
     () => departments.find((d) => d.slug === megaDeptSlug) ?? departments[0],
@@ -238,7 +259,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 aria-label="DALTON home"
                 className="shrink-0 rounded-lg focus-visible:outline-offset-4"
               >
-                <BrandMark compact={false} />
+                <BrandMark compact={false} animated />
               </Link>
 
               <button
@@ -336,7 +357,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                     setSuggestOpen(true);
                   }}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Search 1,050 products (e.g. DLT-032, t-shirt, laptop under 50000)"
+                  placeholder={`Search ${productCount} products`}
                   role="combobox"
                   aria-label="Search all products"
                   aria-autocomplete="list"
@@ -437,13 +458,19 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
           {/* Row 2: Swipeable Department Rail + accessible Categories Mega Menu button */}
           <nav
             aria-label="Departments"
-            className="flex items-center gap-1 border-t border-[#f0f0ec]"
+            className="flex items-center gap-0.5 border-t border-[#f0f0ec] sm:gap-1"
           >
             <button
               ref={megaTriggerRef}
               type="button"
-              aria-expanded={megaOpen}
-              aria-controls="dalton-mega-menu"
+              aria-expanded={megaOpen || categoriesDrawerOpen}
+              aria-controls={
+                categoriesDrawerOpen
+                  ? "dalton-mobile-categories"
+                  : megaOpen
+                    ? "dalton-mega-menu"
+                    : undefined
+              }
               onClick={() => {
                 if (window.matchMedia("(min-width: 1024px)").matches) {
                   setMegaOpen((prev) => !prev);
@@ -453,13 +480,13 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                   setCategoriesDrawerOpen(true);
                 }
               }}
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 bg-white pr-3 text-[12.5px] font-extrabold text-[#191a16] hover:text-black"
+              className="inline-flex min-h-11 min-w-10 shrink-0 items-center justify-center gap-1.5 bg-white text-[12.5px] font-extrabold text-[#191a16] hover:text-black sm:pr-2"
             >
               <LayoutGrid className="h-4 w-4 shrink-0" />
-              <span>Categories</span>
+              <span className="sr-only sm:not-sr-only">Categories</span>
             </button>
 
-            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-4 overflow-x-auto py-1">
+            <CategoryRail active={currentDeptSlug}>
               <Link
                 href="/search?audience=Men"
                 className="shrink-0 whitespace-nowrap py-2 text-[12.5px] font-semibold text-[#3f413c] hover:text-[#191a16]"
@@ -485,20 +512,21 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                   <Link
                     key={d.slug}
                     href={`/category/${d.slug}`}
+                    aria-current={isActive ? "location" : undefined}
                     className={`relative shrink-0 whitespace-nowrap py-2 text-[12.5px] transition-colors ${
                       isActive
-                        ? "font-extrabold text-[#191a16]"
+                        ? "rounded-lg bg-[#fff4b8] px-2 font-extrabold text-[#191a16]"
                         : "font-semibold text-[#474944] hover:text-[#191a16]"
                     }`}
                   >
                     {d.key}
                     {isActive && (
-                      <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-[#ffda24]" />
+                      <span className="sr-only"> (selected)</span>
                     )}
                   </Link>
                 );
               })}
-            </div>
+            </CategoryRail>
           </nav>
         </div>
 
@@ -511,9 +539,26 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
             aria-label="All 21 departments mega menu"
             className="hidden border-t border-[#e5e6e1] bg-white shadow-2xl lg:block"
           >
-            <div className="mx-auto grid max-w-[1600px] grid-cols-[270px_1fr_260px] gap-0 px-6">
+            <div className="mx-auto grid max-w-[1600px] grid-cols-[260px_minmax(0,1fr)_230px] gap-0 px-6">
               {/* Column 1: scrollable 21 departments */}
-              <div className="max-h-[min(520px,calc(100dvh-160px))] overflow-y-auto border-r border-[#efefec] py-3 pr-2">
+              <div className="max-h-[min(520px,calc(100dvh-160px))] overflow-y-auto border-r border-[#efefec] pb-3 pr-2">
+                <div className="sticky top-0 z-10 bg-white py-2">
+                  <Link
+                    href="/categories"
+                    onClick={() => setMegaOpen(false)}
+                    className="flex min-h-11 items-center justify-between rounded-xl bg-[#ffda24] px-3 text-[13px] font-extrabold hover:bg-[#ffce00]"
+                  >
+                    All categories ({departments.length})
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/search"
+                    onClick={() => setMegaOpen(false)}
+                    className="flex min-h-10 items-center px-3 text-[13px] font-bold hover:underline"
+                  >
+                    Shop all {productCount} products
+                  </Link>
+                </div>
                 {departments.map((dept) => {
                   const active = dept.slug === activeMegaDept.slug;
                   return (
@@ -537,7 +582,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                         alt=""
                         className="h-8 w-8 shrink-0 rounded-lg border border-[#efefec] bg-white object-contain p-0.5"
                       />
-                      <span className="min-w-0 flex-1 truncate">{dept.display}</span>
+                      <span className="min-w-0 flex-1">{dept.display}</span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#73766f]" />
                     </button>
                   );
@@ -573,7 +618,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                       onClick={() => setMegaOpen(false)}
                       className="flex min-h-[42px] items-center justify-between rounded-xl border border-[#efefec] px-3 py-2 text-[13px] font-semibold text-[#191a16] hover:border-[#191a16] hover:bg-[#fafaf7]"
                     >
-                      <span className="truncate">{name}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
                       <span className="ml-2 shrink-0 text-[11px] font-bold text-[#666962]">
                         {count}
                       </span>
@@ -583,7 +628,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
               </div>
 
               {/* Column 3: Collections & Audience shortcuts */}
-              <div className="border-l border-[#efefec] bg-[#fafaf7] px-5 py-5">
+              <div className="max-h-[min(520px,calc(100dvh-160px))] overflow-y-auto border-l border-[#efefec] bg-[#fafaf7] px-5 py-5">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#5c5f58]">
                   Shop by shopper
                 </p>
@@ -605,11 +650,25 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 </p>
                 <div className="mt-2.5 flex flex-col gap-2 text-[13px] font-bold">
                   <Link
+                    href="/offers"
+                    onClick={() => setMegaOpen(false)}
+                    className="rounded-xl bg-white px-3 py-2.5 hover:bg-[#fff9dd]"
+                  >
+                    Special offers &amp; coupons
+                  </Link>
+                  <Link
+                    href="/search?sort=discount"
+                    onClick={() => setMegaOpen(false)}
+                    className="rounded-xl bg-white px-3 py-2.5 hover:bg-[#fff9dd]"
+                  >
+                    Best discounts
+                  </Link>
+                  <Link
                     href="/collections/marvel"
                     onClick={() => setMegaOpen(false)}
                     className="rounded-xl bg-white px-3 py-2.5 hover:bg-[#fff9dd]"
                   >
-                    Marvel bedding edit
+                    Marvel collection
                   </Link>
                   <Link
                     href="/collections/archive"
@@ -653,6 +712,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
       {/* Mobile & Tablet full-height Categories Drawer */}
       {categoriesDrawerOpen && (
         <div
+          id="dalton-mobile-categories"
           className="fixed inset-0 z-50 flex bg-black/50 lg:hidden"
           role="dialog"
           aria-modal="true"
@@ -729,11 +789,19 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
               ) : (
                 <div className="space-y-2">
                   <Link
+                    href="/categories"
+                    onClick={() => setCategoriesDrawerOpen(false)}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#e5e6e1] text-sm font-extrabold"
+                  >
+                    All categories &amp; subcategories
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                  <Link
                     href="/search"
                     onClick={() => setCategoriesDrawerOpen(false)}
                     className="flex min-h-[46px] items-center justify-center rounded-xl bg-[#ffda24] text-sm font-extrabold text-[#191a16]"
                   >
-                    Shop all 1,050 products
+                    Shop all {productCount} products
                   </Link>
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     {departments
@@ -759,7 +827,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                             alt=""
                             className="h-10 w-10 shrink-0 rounded-lg bg-white object-contain p-0.5"
                           />
-                          <span className="min-w-0 flex-1 leading-snug">
+                          <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">
                             {dept.display}
                           </span>
                         </button>

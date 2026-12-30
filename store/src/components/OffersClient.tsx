@@ -26,7 +26,21 @@ export function OffersClient({
     getEffectivePrice,
     getEffectiveStock,
     disabledCouponSet,
+    resolvePricedItems,
+    setCoupon,
+    showToast,
+    hydrated,
   } = useStore();
+
+  const cartQuote = useMemo(
+    () =>
+      calculateQuote(
+        resolvePricedItems(state.cart),
+        state.coupon,
+        disabledCouponSet
+      ),
+    [resolvePricedItems, state.cart, state.coupon, disabledCouponSet]
+  );
 
   const [selectedKitId, setSelectedKitId] = useState(
     CURATED_KITS.some((k) => k.id === initialKitId)
@@ -173,10 +187,17 @@ export function OffersClient({
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           {COUPON_RULES.map((rule) => {
             const paused = state.disabledCoupons.includes(rule.code);
+            const offer = cartQuote.evaluations.find(
+              (item) => item.code === rule.code
+            );
+            const applied = cartQuote.couponCode === rule.code;
+            const isBest =
+              cartQuote.bestCoupon?.code === rule.code && !applied;
             return (
               <div
                 key={rule.code}
-                className="flex flex-col rounded-2xl border border-[#e5e6e1] bg-white p-5"
+                id={`coupon-${rule.code}`}
+                className="flex scroll-mt-64 flex-col rounded-2xl border border-[#e5e6e1] bg-white p-5 target:ring-2 target:ring-[#e5b600] lg:scroll-mt-40"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-lg bg-[#fff9dd] px-3 py-1 text-sm font-extrabold tracking-wide text-[#191a16]">
@@ -184,14 +205,69 @@ export function OffersClient({
                   </span>
                   <span
                     className={`text-xs font-bold ${
-                      paused ? "text-[#9c3036]" : "text-[#13724c]"
+                      paused
+                        ? "text-[#9c3036]"
+                        : applied
+                          ? "text-[#13724c]"
+                          : "text-[#13724c]"
                     }`}
                   >
-                    {paused ? "Paused" : "Active"}
+                    {paused
+                      ? "Paused"
+                      : applied
+                        ? "Applied"
+                        : isBest
+                          ? "Best offer"
+                          : "Active"}
                   </span>
                 </div>
-                <p className="mt-3 text-sm font-bold text-[#191a16]">{rule.label}</p>
-                <p className="mt-1 flex-1 text-xs text-[#5c5f58]">{rule.description}</p>
+                <p className="mt-3 text-sm font-bold text-[#191a16]">
+                  {rule.label}
+                </p>
+                <p className="mt-1 flex-1 text-xs text-[#5c5f58]">
+                  {rule.description}{" "}
+                  {rule.scopedDepartment
+                    ? `Eligible: ${rule.scopedDepartment}.`
+                    : "Eligible: All departments."}
+                </p>
+                {hydrated && offer && (
+                  <>
+                    <p aria-live="polite" className="mt-3 text-xs font-semibold">
+                      {applied
+                        ? `You save ${formatINR(offer.discountPaise)} in your cart.`
+                        : offer.reason}
+                    </p>
+                    {offer.eligible && (
+                      <button
+                        type="button"
+                        className="mt-3 min-h-11 rounded-xl bg-[#ffda24] px-3 text-sm font-extrabold hover:bg-[#ffce00]"
+                        onClick={() => {
+                          setCoupon(applied ? "" : rule.code);
+                          showToast(
+                            applied
+                              ? "Coupon removed"
+                              : `${rule.code} applied to cart`
+                          );
+                        }}
+                      >
+                        {applied
+                          ? `Remove ${rule.code}`
+                          : cartQuote.couponCode
+                            ? `Replace ${cartQuote.couponCode} with ${rule.code}`
+                            : `Apply ${rule.code}`}
+                      </button>
+                    )}
+                    {applied && (
+                      <Link
+                        href="/cart"
+                        className="mt-2 inline-flex min-h-10 items-center gap-1 text-sm font-bold hover:underline"
+                      >
+                        View cart · {formatINR(cartQuote.totalPaise)}{" "}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+                  </>
+                )}
                 <Link
                   href={
                     rule.scopedDepartment

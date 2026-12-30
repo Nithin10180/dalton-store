@@ -496,19 +496,23 @@ export function StoreProvider({
         return { added: 0, message: "Out of stock." };
       }
 
-      let added = 0;
-      setState((prev) => {
-        const existing = prev.cart.find((l) => l.sku === sku);
-        const currentQty = existing?.quantity ?? 0;
-        added = Math.min(qty, Math.max(0, maxAllowed - currentQty));
-        if (added <= 0) return prev;
-        const nextCart = existing
-          ? prev.cart.map((l) =>
-              l.sku === sku ? { ...l, quantity: l.quantity + added } : l
-            )
-          : [...prev.cart, { productId, sku, quantity: added }];
-        return { ...prev, cart: nextCart };
-      });
+      const existingQty =
+        state.cart.find((l) => l.sku === sku)?.quantity ?? 0;
+      const added = Math.min(qty, Math.max(0, maxAllowed - existingQty));
+      if (added > 0) {
+        setState((prev) => {
+          const existing = prev.cart.find((l) => l.sku === sku);
+          const curQty = existing?.quantity ?? 0;
+          const delta = Math.min(qty, Math.max(0, maxAllowed - curQty));
+          if (delta <= 0) return prev;
+          const nextCart = existing
+            ? prev.cart.map((l) =>
+                l.sku === sku ? { ...l, quantity: l.quantity + delta } : l
+              )
+            : [...prev.cart, { productId, sku, quantity: delta }];
+          return { ...prev, cart: nextCart };
+        });
+      }
 
       const msg =
         added > 0
@@ -517,7 +521,7 @@ export function StoreProvider({
       showToast(msg);
       return { added, message: msg };
     },
-    [catalogMap, getEffectiveStock, isArchived, showToast]
+    [catalogMap, getEffectiveStock, isArchived, showToast, state.cart]
   );
 
   const addManyToCart = useCallback(
