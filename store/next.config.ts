@@ -4,7 +4,7 @@ const cspHeader = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.razorpay.com",
+  "img-src 'self' data: blob: https://*.razorpay.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://graph.microsoft.com",
   "font-src 'self' data:",
   "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.supabase.co wss://*.supabase.co",
   "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/(checkout|orders|account|admin)(.*)",
+        source: "/(checkout|orders|account|admin|notifications)(.*)",
         headers: [
           { key: "Cache-Control", value: "no-store, private, max-age=0" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

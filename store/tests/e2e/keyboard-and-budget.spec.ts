@@ -21,7 +21,8 @@ test("Keyboard-only checkout submits a demo order cleanly", async ({ page }) => 
   await submitBtn.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/orders\/ord-/);
-  await expect(page.locator("main")).toContainText("Simulated payment successful");
+  await expect(page.locator("main")).toContainText("Simulated demo transaction");
+  await expect(page.locator("main")).toContainText("Order confirmed! Thank you for shopping");
   await expect(page.locator("main")).toContainText("₹1,799.10");
 });
 

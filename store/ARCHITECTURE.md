@@ -1,34 +1,17 @@
-# DALTON Architecture Notes
+# DALTON Architecture Notes (V3)
 
-## Design Goals
-1. **Single source of truth:** `data/products.json` is the only product seed (1,050 active products: `DLT-001`–`DLT-100`, `DLT-201`–`DLT-1150`). `DLT-101`–`DLT-200` remain unpublished in `data/approved-concepts.json` and never appear in shopping results or search.
-2. **Self-contained deployment:** `scripts/import-catalogue.mjs` validates IDs, counts, case-exact paths, WebP magic bytes, and SHA-256 checksums before copying required files once into `store/`. Builds never read parent folders.
-3. **Integer-paise pricing parity:** `src/lib/pricing.ts` computes selling subtotals, item savings, coupons (`DALTON10`, `PLAY150`, `WORK500`), delivery threshold (`₹499` **before** coupons), and totals in safe integer paise. Postgres RPC `create_checkout_order` enforces identical rules transactionally on the server.
-4. **Automatic responsiveness:** Single URL structure across 320–1920 px using CSS Grid, Flexbox, Tailwind responsive breakpoints, and CSS container queries (`.product-grid-shell`). Viewport resizing preserves cart, selected variants, coupons, checkout drafts, and idempotency keys.
+## Directory Layout (`store/`)
+- `src/app/` — 44 Next.js 15 App Router routes (`/` storefront, `/categories`, `/search`, `/product/[slug]`, `/cart`, `/checkout`, `/orders/[id]`, `/saved`, `/compare`, `/offers`, `/smart-budget`, `/complete-your-look`, `/gift-finder`, `/notifications`, `/account`, `/account/login`, `/account/register`, `/account/forgot-password`, `/account/reset-password`, `/account/security`, `/account/addresses`, `/admin`, `/admin/login`, `/help`, `/credits`, `/collections/marvel`, `/collections/archive`, plus `/api/*` and `/auth/*`).
+- `src/middleware.ts` — Supabase SSR session cookie refresh (zero overhead when Supabase env vars are absent).
+- `src/components/` — Reusable UI shell including `StoreProvider`, `AuthProvider` (dynamic `@supabase/ssr` import), `Header`, `HeaderAccountMenu`, `CategoryRail`, `FeaturedCampaign`, `ProductCard`, `ProductDetailClient`, `CouponUnlockMeter`, `CommandPalette`, `MiniCartDrawer`, `CompareTray`, `LazyShellWidgets` (`DaltonAssist`, `VisualSearchModal`), `AuthShell`, `BrandMark` (`Dragonite-Pixel-48.gif`), `ThemeToggle`, and `AdminClient`.
+- `src/lib/` — Pure integer-paise pricing & coupons (`pricing.ts`), Indian currency/range/size search (`search.ts`), `auth.ts` / `auth-ui.ts`, `config.ts`, `razorpay.ts`, `rewards.ts`, `specs.ts`, `smart-budget.ts`, `dalton-assist.ts`, `recommendations.ts`, `serviceability.ts`, `phone.ts`, and `supabase/` clients.
+- `supabase/` — Additive SQL migrations `0001`–`0006` (39 RLS-enabled tables), `ADMIN-SETUP.md`, and 9 branded HTML email templates (`email-templates/`).
+- `public/` — 1,050 verified WebP packshots (`public/products/`), `Plus Jakarta Sans` font, and `public/animations/dragonite-pixel-48.gif`.
+- `ml/` — Optional isolated offline Python TF-IDF & synthetic analytics scripts (not required by Next.js/Vercel).
+- `tests/` — Unit tests (`tests/unit/*.test.ts`) and Playwright E2E/responsive specs (`tests/e2e/*.spec.ts`).
 
-## Key Directories
-
-```
-store/
-├── data/                  # Canonical copied JSON manifests + import-manifest.json
-├── docs/screenshots/      # Representative privacy-safe responsive screenshots
-├── licenses/              # ABO CC BY 4.0, ABO README, Lucide, Plus Jakarta Sans OFL
-├── public/
-│   ├── animations/        # Transparent 48x48 pixel-art Dragonite GIF logo (24.6 KB)
-│   ├── fonts/             # Self-hosted Plus Jakarta Sans variable WOFF2
-│   ├── licenses/          # Publicly linked licence files
-│   └── products/          # 1,050 verified local WebP photos (21 departments)
-├── scripts/               # import-catalogue.mjs, validate-expansion.mjs, generate-seed-sql.mjs, seed-supabase.mjs, manage-admin.mjs, create-test-users.mjs
-├── src/
-│   ├── app/               # Next.js App Router pages (incl. /categories, /auth/*, /admin/login) & API route handlers
-│   ├── components/        # StoreProvider, Header (+CategoryRail/mega menu), AnimatedBrandLogo, FeaturedCampaign, ProductCarousel, QuickViewModal, etc.
-│   └── lib/               # auth, catalogue, config, currency, phone, pricing, razorpay, search, serviceability, supabase, types
-├── supabase/              # 0001..0005 migrations+RLS, transactional RPCs, idempotent seed, ADMIN-SETUP.md, tests/rls_smoke.sql
-└── tests/                 # unit/ (node:test + tsx) and e2e/ (Playwright)
-```
-
-## Security & Trust Boundaries
-- `src/lib/razorpay.ts`, `src/lib/catalogue.ts`, `src/lib/supabase/server.ts`, and `src/lib/supabase/admin.ts` import `server-only` so privileged modules cannot enter browser bundles.
-- `next.config.ts` sets CSP allowing only `'self'` plus official Razorpay Checkout origins, `Permissions-Policy: geolocation=()`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store, private` + `X-Robots-Tag: noindex, nofollow` on `/checkout`, `/orders`, `/account`, `/admin`, and `/api/*`.
-- Webhook endpoint `/api/webhooks/razorpay` reads untouched request bytes via `request.arrayBuffer()`, enforces a 256 KB cap, validates `X-Razorpay-Signature` with `timingSafeEqual` against `RAZORPAY_WEBHOOK_SECRET`, and records `x-razorpay-event-id` durably.
-- Supabase RLS is enabled on all 31 tables. Protected admin privileges live in `public.user_roles` (never editable profile metadata), and privileged RPCs revoke `PUBLIC`, `anon`, and `authenticated` execution rights.
+## Key Architectural Invariants
+1. **Integer paise everywhere:** All selling prices, MRPs, coupon caps, delivery charges, and totals stay in integer paise.
+2. **Storage vs payment separation:** Supabase account state (`storageMode`) operates independently of `PAYMENT_MODE` (`demo` vs `razorpay_test`).
+3. **Fail-closed security:** `rzp_live_*` rejected, admin access verified strictly against `public.user_roles`, guest merge idempotent via `public.idempotency_keys`, zero demo orders merged into connected accounts.
+4. **Cold-load mobile budget:** `@supabase/ssr`, `DaltonAssist`, and `VisualSearchModal` are lazily loaded so cold 360px homepage transfer stays at `2.24 MB` (`516 KB` JS, `164 KB` images, `21` requests).

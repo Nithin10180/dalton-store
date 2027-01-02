@@ -30,6 +30,8 @@ export default function CartPage() {
     removeFromCart,
     saveCartLineForLater,
     setCoupon,
+    toggleCartSkuSelected,
+    setAllCartSkusSelected,
   } = useStore();
 
   const [couponInput, setCouponInput] = useState("");
@@ -39,9 +41,17 @@ export default function CartPage() {
     () => resolvePricedItems(state.cart),
     [resolvePricedItems, state.cart]
   );
+  const deselectedSet = useMemo(
+    () => new Set(state.deselectedCartSkus),
+    [state.deselectedCartSkus]
+  );
+  const selectedItems = useMemo(
+    () => items.filter((i) => !deselectedSet.has(i.sku)),
+    [items, deselectedSet]
+  );
   const quote = useMemo(
-    () => calculateQuote(items, state.coupon, disabledCouponSet),
-    [items, state.coupon, disabledCouponSet]
+    () => calculateQuote(selectedItems, state.coupon, disabledCouponSet),
+    [selectedItems, state.coupon, disabledCouponSet]
   );
 
   const handleApplyCoupon = (e: React.FormEvent) => {
@@ -123,24 +133,49 @@ export default function CartPage() {
       {/* Two-column layout on laptop/desktop with sticky order summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_370px]">
         <div className="space-y-3">
+          <div className="flex items-center justify-between rounded-xl border border-[#efefec] bg-[#fafaf7] px-3.5 py-2 text-xs font-bold">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={selectedItems.length === items.length && items.length > 0}
+                onChange={(e) => setAllCartSkusSelected(e.target.checked)}
+                className="h-4 w-4 accent-[#191a16]"
+              />
+              <span>
+                Selected {selectedItems.length} of {items.length} line(s) for checkout
+              </span>
+            </label>
+          </div>
           {items.map((item) => {
             const fullProduct = catalogMap.get(item.productId);
             const maxQty = Math.min(item.stock, MAX_QTY_PER_SKU);
+            const checked = !deselectedSet.has(item.sku);
             return (
               <div
                 key={item.sku}
-                className="flex flex-col gap-3 rounded-2xl border border-[#e5e6e1] bg-white p-4 sm:flex-row"
+                className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row ${
+                  checked ? "border-[#e5e6e1]" : "border-[#efefec] opacity-70"
+                }`}
               >
-                <Link
-                  href={`/product/${fullProduct?.slug ?? item.productId}`}
-                  className="shrink-0"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.imageAlt}
-                    className="h-24 w-24 rounded-xl border border-[#efefec] bg-[#fafaf7] object-contain p-1.5"
+                <div className="flex shrink-0 items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleCartSkuSelected(item.sku)}
+                    aria-label={`Select ${item.title} for checkout`}
+                    className="mt-1 h-4 w-4 shrink-0 accent-[#191a16]"
                   />
-                </Link>
+                  <Link
+                    href={`/product/${fullProduct?.slug ?? item.productId}`}
+                    className="shrink-0"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.imageAlt}
+                      className="h-24 w-24 rounded-xl border border-[#efefec] bg-[#fafaf7] object-contain p-1.5"
+                    />
+                  </Link>
+                </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -379,10 +414,11 @@ export default function CartPage() {
 
           <button
             type="button"
+            disabled={selectedItems.length === 0}
             onClick={() => router.push("/checkout")}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#ffda24] text-sm font-extrabold text-[#191a16] hover:bg-[#ffce00]"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#ffda24] text-sm font-extrabold text-[#191a16] hover:bg-[#ffce00] disabled:opacity-45"
           >
-            Checkout · {formatINR(quote.totalPaise)}
+            Checkout ({selectedItems.length}) · {formatINR(quote.totalPaise)}
             <ArrowRight className="h-4 w-4" />
           </button>
           <p className="text-center text-[11px] text-[#5c5f58]">

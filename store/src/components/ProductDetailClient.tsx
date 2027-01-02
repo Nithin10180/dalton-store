@@ -5,13 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Bell,
   Heart,
   MapPin,
+  Maximize2,
+  MessageCircle,
   Ruler,
   Scale,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   Star,
+  ThumbsUp,
   TicketPercent,
   Trash2,
   X,
@@ -20,6 +25,8 @@ import {
 import { discountPercent, formatINR } from "@/lib/currency";
 import { LOW_RES_IDS, calculateQuote, isSensitiveProduct } from "@/lib/pricing";
 import { lookupDeliveryZone } from "@/lib/serviceability";
+import { getEnrichedSpecs } from "@/lib/specs";
+import { EmiCalculator } from "./EmiCalculator";
 import type { PhotoSource, Product } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
 import { useStore, type CatalogIndexItem } from "./StoreProvider";
@@ -52,6 +59,9 @@ export function ProductDetailClient({
     setDeliveryPin,
     upsertReview,
     deleteReview,
+    toggleProductAlert,
+    askProductQuestion,
+    voteReviewHelpful,
   } = useStore();
 
   const [selectedSku, setSelectedSku] = useState(
@@ -60,6 +70,8 @@ export function ProductDetailClient({
   const [pinInput, setPinInput] = useState(state.deliveryPin);
   const [pinMessage, setPinMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [questionDraft, setQuestionDraft] = useState("");
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [sizeUnit, setSizeUnit] = useState<"cm" | "in">(state.preferences.sizeProfile.unit);
   const [selectionError, setSelectionError] = useState("");
@@ -107,6 +119,16 @@ export function ProductDetailClient({
   const isCompared = state.compareIds.includes(product.id);
   const isLowRes = LOW_RES_IDS.has(product.id);
   const isSensitive = isSensitiveProduct(product);
+  const enrichedSpecs = useMemo(() => getEnrichedSpecs(product), [product]);
+  const hasPriceAlert = state.productAlerts.some(
+    (a) => a.productId === product.id && a.kind === "price_drop"
+  );
+  const hasStockAlert = state.productAlerts.some(
+    (a) => a.productId === product.id && a.kind === "restock"
+  );
+  const productQa = state.productQuestions.filter((q) => q.productId === product.id);
+  const shareUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/product/${product.slug}` : `/product/${product.slug}`;
 
   const selectedVariant = product.variants.find((v) => v.sku === selectedSku) ?? null;
   const selectedStock = selectedVariant
@@ -230,15 +252,25 @@ export function ProductDetailClient({
               }}
             />
             {!isLowRes && (
-              <button
-                type="button"
-                onClick={() => setZoomed((z) => !z)}
-                aria-label={zoomed ? "Reset image zoom" : "Zoom product image"}
-                className="absolute bottom-3 right-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/95 px-3 text-xs font-bold shadow-sm"
-              >
-                <ZoomIn className="h-4 w-4" />
-                {zoomed ? "Reset" : "Zoom"}
-              </button>
+              <div className="absolute bottom-3 right-3 flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoomed((z) => !z)}
+                  aria-label={zoomed ? "Reset image zoom" : "Zoom product image"}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white/95 px-3 text-xs font-bold shadow-sm"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                  {zoomed ? "Reset" : "Zoom"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label="Open fullscreen image viewer"
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-white/95 px-2.5 text-xs font-bold shadow-sm"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </button>
+              </div>
             )}
           </div>
           {isLowRes && (
@@ -319,6 +351,7 @@ export function ProductDetailClient({
                 </p>
               )}
             </div>
+            <EmiCalculator pricePaise={effectivePrice} />
           </div>
 
           {/* Variants / Sizes */}
@@ -434,6 +467,36 @@ export function ProductDetailClient({
               <Scale className="h-4 w-4" />
               {isCompared ? "In Compare" : "Add to compare"}
             </button>
+            <button
+              type="button"
+              onClick={() => toggleProductAlert(product.id, "price_drop", Math.round(effectivePrice * 0.9))}
+              aria-pressed={hasPriceAlert}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold ${
+                hasPriceAlert ? "border-[#191a16] bg-[#fff9dd]" : "border-[#e5e6e1] bg-white hover:bg-[#f6f6f3]"
+              }`}
+            >
+              <Bell className="h-4 w-4" />
+              {hasPriceAlert ? "Alert set" : "Price alert"}
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`${product.title} — ${formatINR(effectivePrice)} on DALTON Demo: ${shareUrl}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#e5e6e1] bg-white px-3.5 text-xs font-extrabold hover:bg-[#f6f6f3]"
+            >
+              <Share2 className="h-4 w-4" />
+              WhatsApp
+            </a>
+            {selectedVariant && selectedStock <= 0 && (
+              <button
+                type="button"
+                onClick={() => toggleProductAlert(product.id, "restock")}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#191a16] bg-[#fff9dd] px-3.5 text-xs font-extrabold"
+              >
+                <Bell className="h-4 w-4" />
+                {hasStockAlert ? "Restock alert set" : "Notify when in stock"}
+              </button>
+            )}
           </div>
 
           {/* Delivery check */}
@@ -470,27 +533,34 @@ export function ProductDetailClient({
             </p>
           </div>
 
-          {/* Specs & sample return window */}
+          {/* Category-specific specifications (honestly flagged demo vs verified) */}
           <div className="rounded-2xl border border-[#efefec] bg-white p-4">
-            <h2 className="text-sm font-extrabold">Specifications</h2>
-            <ul className="mt-2.5 space-y-1.5 text-sm text-[#3f413c]">
-              {product.specs.map((s) => (
-                <li key={s} className="flex gap-2">
-                  <span className="text-[#999b94]">•</span>
-                  <span>{s}</span>
-                </li>
+            <h2 className="text-sm font-extrabold">Specifications &amp; attributes</h2>
+            <dl className="mt-2.5 divide-y divide-[#f2f2ee] text-xs">
+              {enrichedSpecs.map((row, idx) => (
+                <div key={`${row.label}-${idx}`} className="grid grid-cols-[minmax(110px,38%)_minmax(0,1fr)] gap-2 py-2">
+                  <dt className="font-bold text-[#5c5f58]">{row.label}</dt>
+                  <dd className="text-[#191a16]">
+                    {row.value}
+                    {row.isDemoIllustrative && (
+                      <span className="ml-1.5 rounded bg-[#f4f4f1] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#666962]">
+                        Demo
+                      </span>
+                    )}
+                  </dd>
+                </div>
               ))}
-              <li className="flex gap-2 text-xs text-[#666962]">
-                <span className="text-[#999b94]">•</span>
-                <span>SKU format: {selectedVariant?.sku ?? product.variants[0]?.sku}</span>
-              </li>
-            </ul>
-            <div className="mt-4 flex items-start gap-2 border-t border-[#efefec] pt-3 text-xs text-[#5c5f58]">
+              <div className="grid grid-cols-[minmax(110px,38%)_minmax(0,1fr)] gap-2 py-2">
+                <dt className="font-bold text-[#5c5f58]">SKU reference</dt>
+                <dd className="font-mono text-[#191a16]">{selectedVariant?.sku ?? product.variants[0]?.sku}</dd>
+              </div>
+            </dl>
+            <div className="mt-3 flex items-start gap-2 border-t border-[#efefec] pt-3 text-xs text-[#5c5f58]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#13724c]" />
               <span>
                 {isSensitive
                   ? "Illustrative hygiene return rule: unopened items only in demo policy (review before any real store)."
-                  : "7-day simulated return window on delivered demo orders."}
+                  : "7-day simulated return, exchange, or replacement window on delivered demo orders."}
               </span>
             </div>
           </div>
@@ -546,9 +616,16 @@ export function ProductDetailClient({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-[#3f413c]">{rev.body}</p>
-                <p className="mt-1.5 text-[11px] text-[#666962]">
-                  {rev.authorLabel} · Verified delivered demo order
-                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#666962]">
+                  <span>{rev.authorLabel} · Verified delivered demo order</span>
+                  <button
+                    type="button"
+                    onClick={() => voteReviewHelpful(rev.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#e5e6e1] px-2 py-1 font-bold text-[#191a16] hover:bg-[#f6f6f3]"
+                  >
+                    <ThumbsUp className="h-3 w-3" /> Helpful ({state.reviewHelpfulVotes[rev.id] ?? 0})
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -599,6 +676,53 @@ export function ProductDetailClient({
         )}
       </section>
 
+      {/* Product Q&A (zero fabricated answers) */}
+      <section className="rounded-3xl border border-[#efefec] bg-white p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+          <MessageCircle className="h-5 w-5" /> Questions &amp; answers
+        </h2>
+        <p className="mt-1 text-xs text-[#5c5f58]">
+          Ask about sizing, compatibility, or delivery. Saved locally in demo mode with zero fabricated replies.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (questionDraft.trim().length < 5) return;
+            askProductQuestion(product.id, questionDraft);
+            setQuestionDraft("");
+          }}
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
+        >
+          <input
+            type="text"
+            minLength={5}
+            maxLength={280}
+            value={questionDraft}
+            onChange={(e) => setQuestionDraft(e.target.value)}
+            placeholder="Ask a question about this product…"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#d5d6d0] px-3.5 text-sm"
+          />
+          <button
+            type="submit"
+            className="min-h-[44px] shrink-0 rounded-xl bg-[#191a16] px-5 text-xs font-extrabold text-white"
+          >
+            Post question
+          </button>
+        </form>
+        {productQa.length > 0 && (
+          <ul className="mt-4 space-y-2.5 text-xs">
+            {productQa.map((q) => (
+              <li key={q.id} className="rounded-xl border border-[#efefec] bg-[#fafaf7] p-3">
+                <p className="font-extrabold text-[#191a16]">Q: {q.question}</p>
+                <p className="mt-1 text-[#5c5f58]">
+                  A: {q.answer ?? "Awaiting seller response (demo mode — no automated answer invented)."}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {/* Related products */}
       {related.length > 0 && (
         <section>
@@ -640,6 +764,33 @@ export function ProductDetailClient({
           </button>
         </div>
       </div>
+
+      {/* Fullscreen Image Lightbox */}
+      {lightboxOpen && !isLowRes && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.title} fullscreen view`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightboxOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Close fullscreen image"
+            className="fixed right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-[#191a16]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={product.image}
+            alt={product.imageAlt}
+            className="max-h-[88dvh] max-w-[92vw] rounded-2xl bg-white object-contain p-3"
+          />
+        </div>
+      )}
 
       {/* Size & Fit Guide Modal */}
       {sizeGuideOpen && (

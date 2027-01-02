@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
+  Camera,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -14,7 +16,6 @@ import {
   ShoppingBag,
   ShoppingCart,
   Tag,
-  User,
   X,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
@@ -22,6 +23,7 @@ import type { SearchSuggestion } from "@/lib/search";
 import type { Department } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
 import { CategoryRail } from "./CategoryRail";
+import { HeaderAccountMenu } from "./HeaderAccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { useStore } from "./StoreProvider";
 
@@ -48,7 +50,9 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
     openPinModal,
     categoriesDrawerOpen,
     setCategoriesDrawerOpen,
+    recordSearchQuery,
   } = useStore();
+  const unreadNotifs = state.notifications.filter((n) => !n.read).length;
 
   // Search state
   const [query, setQuery] = useState("");
@@ -193,6 +197,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
     setSuggestOpen(false);
     const trimmed = query.trim();
     if (trimmed) {
+      recordSearchQuery(trimmed);
       router.push(`/search?q=${encodeURIComponent(trimmed)}`);
     } else {
       router.push("/search");
@@ -305,13 +310,17 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 <span className="max-w-[72px] truncate">{state.deliveryCity}</span>
               </button>
 
-              {/* Desktop / Laptop nav controls */}
+              {/* Desktop / Laptop session-aware account & nav controls */}
+              <HeaderAccountMenu />
               <Link
-                href="/account"
-                className="hidden min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-bold text-[#191a16] hover:bg-[#f6f6f3] lg:inline-flex"
+                href="/notifications"
+                aria-label={`Notifications${unreadNotifs > 0 ? `, ${unreadNotifs} unread` : ""}`}
+                className="relative hidden min-h-[44px] items-center justify-center rounded-xl px-2.5 text-[#191a16] hover:bg-[#f6f6f3] xl:inline-flex"
               >
-                <User className="h-4 w-4 shrink-0" />
-                <span>Account</span>
+                <Bell className="h-4 w-4 shrink-0" />
+                {unreadNotifs > 0 && (
+                  <span className="absolute right-1.5 top-2 h-2 w-2 rounded-full bg-[#d62f45]" />
+                )}
               </Link>
               <Link
                 href="/orders"
@@ -405,6 +414,15 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event("dalton:open-visual-search"))}
+                  aria-label="Visual image search"
+                  title="Search by image"
+                  className="rounded-full p-1.5 text-[#5c5f58] hover:bg-[#e5e6e1] hover:text-[#191a16]"
+                >
+                  <Camera className="h-4 w-4" />
+                </button>
                 <kbd className="hidden rounded border border-[#deded8] bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#666962] xl:inline">
                   /
                 </kbd>

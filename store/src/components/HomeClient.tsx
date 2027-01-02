@@ -14,6 +14,7 @@ import {
 import { discountPercent, formatINR } from "@/lib/currency";
 import { CURATED_KITS } from "@/lib/pricing";
 import { FeaturedCampaign } from "./FeaturedCampaign";
+import { FlashDealsBanner } from "./FlashDealsBanner";
 import { ProductCard } from "./ProductCard";
 import { ProductCarousel } from "./ProductCarousel";
 import { QuickViewModal } from "./QuickViewModal";
@@ -139,6 +140,9 @@ export function HomeClient({
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
+
+      {/* Daily Deals Countdown & Discovery Shortcuts */}
+      <FlashDealsBanner />
 
       {/* Quick Shopping Tools */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:gap-4">

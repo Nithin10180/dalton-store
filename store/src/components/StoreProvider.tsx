@@ -10,7 +10,19 @@ import React, {
   useState,
 } from "react";
 import { MAX_QTY_PER_SKU, calculateQuote, isSensitiveProduct } from "@/lib/pricing";
+import { appendRewardEntrySafe, calculateEarnedPoints } from "@/lib/rewards";
 import { DEFAULT_CITY, DEFAULT_DELIVERY_PIN, lookupDeliveryZone, formatEtaText } from "@/lib/serviceability";
+import type {
+  GiftOptions,
+  NamedWishlist,
+  NotificationPrefs,
+  ProductAlert,
+  ProductQuestion,
+  ReviewVoteMap,
+  RewardEntry,
+  SavedCustomKit,
+  StoreNotification,
+} from "@/lib/store-v3-types";
 import type {
   Address,
   AdminAuditEntry,
@@ -69,6 +81,18 @@ export interface PersistedStoreState {
   auditLog: AdminAuditEntry[];
   preferences: StorePreferences;
   checkoutDraft: CheckoutDraft;
+  // V3 extensions (all persisted cleanly in localStorage for demo mode)
+  notifications: StoreNotification[];
+  notificationPrefs: NotificationPrefs;
+  rewardLedger: RewardEntry[];
+  namedWishlists: NamedWishlist[];
+  productAlerts: ProductAlert[];
+  productQuestions: ProductQuestion[];
+  reviewHelpfulVotes: ReviewVoteMap;
+  savedCustomKits: SavedCustomKit[];
+  deselectedCartSkus: string[]; // empty => all selected by default
+  giftOptions: GiftOptions;
+  searchHistory: string[];
 }
 
 export interface CatalogIndexItem {
@@ -156,6 +180,26 @@ function createInitialState(): PersistedStoreState {
       notes: "",
       idempotencyKey: makeId("idem"),
     },
+    notifications: [],
+    notificationPrefs: {
+      orders: true,
+      offers: true,
+      alerts: true,
+      support: true,
+    },
+    rewardLedger: [],
+    namedWishlists: [],
+    productAlerts: [],
+    productQuestions: [],
+    reviewHelpfulVotes: {},
+    savedCustomKits: [],
+    deselectedCartSkus: [],
+    giftOptions: {
+      enabled: false,
+      message: "",
+      deliveryPreference: "standard",
+    },
+    searchHistory: [],
   };
 }
 
@@ -232,6 +276,27 @@ interface StoreContextValue {
   adminToggleCoupon: (code: string, active: boolean) => void;
   adminTransitionOrder: (orderId: string, fulfilmentState: Order["fulfilmentState"], paymentState?: PaymentState, note?: string) => void;
   resetAllDemoData: () => void;
+  // V3 actions
+  clearAcknowledgedGuestData: (acknowledgedSkus: string[], acknowledgedSavedIds: string[]) => void;
+  addNotification: (input: Omit<StoreNotification, "id" | "read" | "createdAt">) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  deleteNotification: (id: string) => void;
+  updateNotificationPrefs: (patch: Partial<NotificationPrefs>) => void;
+  redeemDemoRewardPoints: (points: number, reason: string) => { ok: boolean; message: string };
+  createNamedWishlist: (name: string) => NamedWishlist;
+  deleteNamedWishlist: (id: string) => void;
+  toggleProductInWishlist: (wishlistId: string, productId: string) => void;
+  toggleProductAlert: (productId: string, kind: "price_drop" | "restock", targetPricePaise?: number) => void;
+  askProductQuestion: (productId: string, question: string) => void;
+  voteReviewHelpful: (reviewId: string) => void;
+  saveCustomKit: (input: Omit<SavedCustomKit, "id" | "createdAt">) => SavedCustomKit;
+  deleteCustomKit: (id: string) => void;
+  toggleCartSkuSelected: (sku: string) => void;
+  setAllCartSkusSelected: (selected: boolean) => void;
+  updateGiftOptions: (patch: Partial<GiftOptions>) => void;
+  recordSearchQuery: (query: string) => void;
+  clearSearchHistory: () => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -864,6 +929,37 @@ export function StoreProvider({
           nextStockBySku[item.sku] = Math.max(0, item.stock - item.quantity);
           nextOverrides[item.productId] = { ...cur, stockBySku: nextStockBySku };
         }
+        const earned =
+          params.outcome === "captured"
+            ? calculateEarnedPoints(quote.totalPaise)
+            : 0;
+        const rewardUpdate =
+          earned > 0
+            ? appendRewardEntrySafe(prev.rewardLedger, {
+                id: makeId("rwd"),
+                eventKey: `order-earn:${orderId}`,
+                pointsDelta: earned,
+                reason: `Earned on demo order ${orderRef}`,
+                orderRef,
+                createdAt: now,
+              })
+            : { ledger: prev.rewardLedger, applied: false };
+
+        const notif: StoreNotification = {
+          id: makeId("ntf"),
+          category: params.outcome === "pending" ? "payment" : "order",
+          title:
+            params.outcome === "cod_due"
+              ? `Order ${orderRef} placed (COD due)`
+              : params.outcome === "pending"
+                ? `Payment pending for ${orderRef}`
+                : `Order ${orderRef} confirmed`,
+          body: `${priced.length} item(s) · ${newOrder.etaText}${earned > 0 ? ` · +${earned} DALTON Rewards pts` : ""}`,
+          href: `/orders/${orderId}`,
+          read: false,
+          createdAt: now,
+        };
+
         return {
           ...prev,
           orders: [newOrder, ...prev.orders],
@@ -872,9 +968,14 @@ export function StoreProvider({
             [params.idempotencyKey]: orderId,
           },
           adminOverrides: nextOverrides,
+          rewardLedger: rewardUpdate.ledger,
+          notifications: prev.notificationPrefs.orders
+            ? [notif, ...prev.notifications].slice(0, 60)
+            : prev.notifications,
           // Keep Buy Now isolated from the regular cart!
           cart: params.intent === "cart" ? [] : prev.cart,
           coupon: params.intent === "cart" ? "" : prev.coupon,
+          deselectedCartSkus: params.intent === "cart" ? [] : prev.deselectedCartSkus,
           buyNow: params.intent === "buy_now" ? null : prev.buyNow,
           buyNowCoupon: params.intent === "buy_now" ? "" : prev.buyNowCoupon,
           checkoutDraft: {
@@ -1335,6 +1436,287 @@ export function StoreProvider({
     showToast("All local demo data reset");
   }, [showToast]);
 
+  const clearAcknowledgedGuestData = useCallback(
+    (acknowledgedSkus: string[], acknowledgedSavedIds: string[]) => {
+      if (acknowledgedSkus.length === 0 && acknowledgedSavedIds.length === 0) return;
+      const skuSet = new Set(acknowledgedSkus);
+      const idSet = new Set(acknowledgedSavedIds);
+      setState((prev) => ({
+        ...prev,
+        cart: prev.cart.filter((l) => !skuSet.has(l.sku)),
+        saved: prev.saved.filter((id) => !idSet.has(id)),
+      }));
+    },
+    []
+  );
+
+  const addNotification = useCallback(
+    (input: Omit<StoreNotification, "id" | "read" | "createdAt">) => {
+      setState((prev) => ({
+        ...prev,
+        notifications: [
+          {
+            ...input,
+            id: makeId("ntf"),
+            read: false,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.notifications,
+        ].slice(0, 60),
+      }));
+    },
+    []
+  );
+
+  const markNotificationRead = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      ),
+    }));
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+    }));
+    showToast("All notifications marked read");
+  }, [showToast]);
+
+  const deleteNotification = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.filter((n) => n.id !== id),
+    }));
+  }, []);
+
+  const updateNotificationPrefs = useCallback((patch: Partial<NotificationPrefs>) => {
+    setState((prev) => ({
+      ...prev,
+      notificationPrefs: { ...prev.notificationPrefs, ...patch },
+    }));
+  }, []);
+
+  const redeemDemoRewardPoints = useCallback(
+    (points: number, reason: string) => {
+      const clean = Math.floor(points);
+      if (clean <= 0) return { ok: false, message: "Enter a positive point amount." };
+      const balance = state.rewardLedger.reduce((s, e) => s + e.pointsDelta, 0);
+      if (clean > balance) {
+        return { ok: false, message: "Not enough demo reward points." };
+      }
+      const now = new Date().toISOString();
+      const entry: RewardEntry = {
+        id: makeId("rwd"),
+        eventKey: `redeem:${makeId("k")}`,
+        pointsDelta: -clean,
+        reason: reason.trim() || "Demo voucher redemption preview",
+        createdAt: now,
+      };
+      setState((prev) => ({
+        ...prev,
+        rewardLedger: [entry, ...prev.rewardLedger],
+        notifications: [
+          {
+            id: makeId("ntf"),
+            category: "rewards" as const,
+            title: `Redeemed ${clean} DALTON Rewards pts`,
+            body: entry.reason,
+            href: "/account#rewards",
+            read: false,
+            createdAt: now,
+          },
+          ...prev.notifications,
+        ].slice(0, 60),
+      }));
+      showToast(`Redeemed ${clean} demo reward points`);
+      return { ok: true, message: "Redeemed (non-cash demo voucher)." };
+    },
+    [showToast, state.rewardLedger]
+  );
+
+  const createNamedWishlist = useCallback(
+    (name: string) => {
+      const clean = name.trim().slice(0, 48) || "Saved list";
+      const list: NamedWishlist = {
+        id: makeId("wl"),
+        name: clean,
+        productIds: [],
+        createdAt: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        namedWishlists: [list, ...prev.namedWishlists],
+      }));
+      showToast(`Created list "${clean}"`);
+      return list;
+    },
+    [showToast]
+  );
+
+  const deleteNamedWishlist = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        namedWishlists: prev.namedWishlists.filter((w) => w.id !== id),
+      }));
+      showToast("Deleted wishlist");
+    },
+    [showToast]
+  );
+
+  const toggleProductInWishlist = useCallback(
+    (wishlistId: string, productId: string) => {
+      setState((prev) => ({
+        ...prev,
+        namedWishlists: prev.namedWishlists.map((w) => {
+          if (w.id !== wishlistId) return w;
+          const has = w.productIds.includes(productId);
+          return {
+            ...w,
+            productIds: has
+              ? w.productIds.filter((id) => id !== productId)
+              : [productId, ...w.productIds],
+          };
+        }),
+      }));
+    },
+    []
+  );
+
+  const toggleProductAlert = useCallback(
+    (productId: string, kind: "price_drop" | "restock", targetPricePaise?: number) => {
+      const exists = state.productAlerts.some(
+        (a) => a.productId === productId && a.kind === kind
+      );
+      const now = new Date().toISOString();
+      setState((prev) => {
+        if (prev.productAlerts.some((a) => a.productId === productId && a.kind === kind)) {
+          return {
+            ...prev,
+            productAlerts: prev.productAlerts.filter(
+              (a) => !(a.productId === productId && a.kind === kind)
+            ),
+          };
+        }
+        return {
+          ...prev,
+          productAlerts: [
+            { id: makeId("alt"), productId, kind, targetPricePaise, createdAt: now },
+            ...prev.productAlerts,
+          ],
+        };
+      });
+      showToast(
+        exists
+          ? `Removed ${kind === "price_drop" ? "price-drop" : "back-in-stock"} alert`
+          : `${kind === "price_drop" ? "Price-drop" : "Back-in-stock"} alert saved on this device`
+      );
+    },
+    [showToast, state.productAlerts]
+  );
+
+  const askProductQuestion = useCallback(
+    (productId: string, question: string) => {
+      const clean = question.trim().slice(0, 280);
+      if (clean.length < 5) return;
+      const item: ProductQuestion = {
+        id: makeId("qa"),
+        productId,
+        question: clean,
+        answer: null,
+        authorLabel: "Shopper (device demo)",
+        createdAt: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        productQuestions: [item, ...prev.productQuestions],
+      }));
+      showToast("Question posted locally (awaiting seller answer)");
+    },
+    [showToast]
+  );
+
+  const voteReviewHelpful = useCallback((reviewId: string) => {
+    setState((prev) => ({
+      ...prev,
+      reviewHelpfulVotes: {
+        ...prev.reviewHelpfulVotes,
+        [reviewId]: (prev.reviewHelpfulVotes[reviewId] ?? 0) + 1,
+      },
+    }));
+  }, []);
+
+  const saveCustomKit = useCallback(
+    (input: Omit<SavedCustomKit, "id" | "createdAt">) => {
+      const kit: SavedCustomKit = {
+        ...input,
+        id: makeId("kit"),
+        createdAt: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        savedCustomKits: [kit, ...prev.savedCustomKits].slice(0, 25),
+      }));
+      showToast(`Saved "${kit.title}" to your account`);
+      return kit;
+    },
+    [showToast]
+  );
+
+  const deleteCustomKit = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        savedCustomKits: prev.savedCustomKits.filter((k) => k.id !== id),
+      }));
+      showToast("Removed saved kit");
+    },
+    [showToast]
+  );
+
+  const toggleCartSkuSelected = useCallback((sku: string) => {
+    setState((prev) => {
+      const set = new Set(prev.deselectedCartSkus);
+      if (set.has(sku)) set.delete(sku);
+      else set.add(sku);
+      return { ...prev, deselectedCartSkus: [...set] };
+    });
+  }, []);
+
+  const setAllCartSkusSelected = useCallback((selected: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      deselectedCartSkus: selected ? [] : prev.cart.map((l) => l.sku),
+    }));
+  }, []);
+
+  const updateGiftOptions = useCallback((patch: Partial<GiftOptions>) => {
+    setState((prev) => ({
+      ...prev,
+      giftOptions: { ...prev.giftOptions, ...patch },
+    }));
+  }, []);
+
+  const recordSearchQuery = useCallback((query: string) => {
+    const clean = query.trim().slice(0, 80);
+    if (!clean) return;
+    setState((prev) => ({
+      ...prev,
+      searchHistory: [
+        clean,
+        ...prev.searchHistory.filter((q) => q.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, 12),
+    }));
+  }, []);
+
+  const clearSearchHistory = useCallback(() => {
+    setState((prev) => ({ ...prev, searchHistory: [] }));
+    showToast("Cleared search history");
+  }, [showToast]);
+
   const value: StoreContextValue = {
     hydrated,
     paymentMode,
@@ -1392,6 +1774,26 @@ export function StoreProvider({
     adminToggleCoupon,
     adminTransitionOrder,
     resetAllDemoData,
+    clearAcknowledgedGuestData,
+    addNotification,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+    updateNotificationPrefs,
+    redeemDemoRewardPoints,
+    createNamedWishlist,
+    deleteNamedWishlist,
+    toggleProductInWishlist,
+    toggleProductAlert,
+    askProductQuestion,
+    voteReviewHelpful,
+    saveCustomKit,
+    deleteCustomKit,
+    toggleCartSkuSelected,
+    setAllCartSkusSelected,
+    updateGiftOptions,
+    recordSearchQuery,
+    clearSearchHistory,
   };
 
   return (

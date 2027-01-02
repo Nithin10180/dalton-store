@@ -1,82 +1,37 @@
-# DALTON — Mobile-First Indian E-Commerce Portfolio Demo
+# DALTON Store — Portfolio E-Commerce Platform
 
-A mobile-first Indian e-commerce demo with **1,050 products across 21 departments**, budget shopping, editable bundles, coupon recommendations, order history, and simulated checkout. Built with **Next.js 15 App Router**, **React 19**, **strict TypeScript**, and **Tailwind CSS v4**.
+A mobile-first, fully responsive Indian e-commerce platform built with **Next.js 15 App Router**, **React 19**, **strict TypeScript**, **Tailwind CSS v4**, and **Supabase Auth & Postgres** (free tier).
 
-- **Suggested GitHub repository:** `dalton-store` (`https://github.com/Nithin10180/dalton-store`)
-- **Default operating mode:** `PAYMENT_MODE=demo` (runs locally with **zero external credentials**, zero paid services, and zero real money or fulfilment)
-- **Self-contained root:** `store/` (contains all runtime data, 1,050 WebP images, local Plus Jakarta Sans font, licences, migrations, tests, and lockfile — builds without reading any parent directory)
+- **GitHub repository:** https://github.com/Nithin10180/dalton-store
+- **Vercel Root Directory:** `store` (relative to the Git repository root)
+- **Catalogue:** `1,050` products · `21` departments × `50` · `290` subcategories · `1,843` unique SKUs · `1,050` local WebP photos (SHA-256 verified)
+- **Monthly Cost:** `₹0 / $0` (runs completely offline in `PAYMENT_MODE=demo` with zero credentials)
+
+## Key Features
+- **Full responsive shopping experience** across `320 px` to `2560 px`, light & dark mode (`html.dalton-dark`), preserved **Dragonite pixel-art animated logo** (`Dragonite-Pixel-48.gif`), `CategoryRail`, desktop mega menu, `/categories` directory, and 8-slide interactive hero banner.
+- **Discovery & utilities:** `Ctrl+K` Command Palette, Indian currency search parsing (`₹50,000`, `50k`, `1 lakh`, ranges, inline sizes), typo tolerance, Coupon Unlock Radar with **net-savings delta**, Quick Bag drawer, Compare Tray + Differences Only, Visual Image Search (lightweight offline colour-tone matching), and **DALTON Assist** floating catalogue-grounded helper.
+- **Smart builders:** `/smart-budget`, `/complete-your-look`, `/gift-finder`, and editable Desk Reset / Match Day / Yoga Corner kits.
+- **Account, Security & Loyalty:** Multi-provider Supabase Auth (`Google`, `GitHub`, `Microsoft/Azure`, Email/Password, optional Magic Link & Email OTP, optional TOTP MFA at `/account/security`) behind independent flags, SSR `src/middleware.ts`, idempotent guest cart/wishlist merge, `/notifications`, **DALTON Rewards** (non-cash demo tiers Bronze–Platinum), and isolated `/admin` analytics with CSV export.
+- **Payments:** Offline simulated checkout (`PAYMENT_MODE=demo`) supporting success, failure, pending, retry, and Cash on Delivery (payment due). Server-verified **Razorpay Test Mode** (`PAYMENT_MODE=razorpay_test`) wired in `checkout/page.tsx` and API routes; `rzp_live_*` keys strictly rejected.
+- **Optional offline ML:** `store/ml/` Python scripts (TF-IDF similarity + isolated synthetic RFM/market-basket analytics).
 
 ## Quick Start (Windows PowerShell)
-
 ```powershell
-Set-Location "c:\Users\91934\OneDrive\Desktop\rag_project\DALTON\store"
+cd DALTON\store
 npm install
+Copy-Item .env.example .env.local -Force   # optional; defaults to PAYMENT_MODE=demo
 npm run dev
 ```
+Open `http://localhost:3000`.
 
-Open `http://localhost:3000` in your browser. (If port `3000` is occupied, run `npm run dev -- -p 3107` and open `http://localhost:3107`.)
-
-### Production Build & Run
-
+Production build & preview:
 ```powershell
-Set-Location "c:\Users\91934\OneDrive\Desktop\rag_project\DALTON\store"
 npm run build
 npm run start -- -p 3107 -H 127.0.0.1
 ```
 
-## Available npm Scripts
-
-| Script | Purpose |
-| --- | --- |
-| `npm run import:catalogue` | Validate canonical starter `data/` + `public/products/` and copy idempotently into `store/` |
-| `npm run import:dry-run` | Validate catalogue integrity & checksums without writing files |
-| `npm run validate:expansion` | Disabled-by-default dry-run validator & gap report toward 2,100 products (100/dept) |
-| `npm run db:seed-sql` | Regenerate idempotent `supabase/0003_seed_catalogue.sql` (never resets sold stock or orders) |
-| `npm run db:create-test-users` | Owner-only helper to create two Supabase test accounts with generated random passwords |
-| `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`) |
-| `npm run lint` | ESLint check (`next lint`) |
-| `npm run test:unit` | Run 20 Node/TSX unit tests (catalogue, pricing boundaries, search, Razorpay mocks & invariants) |
-| `npm run test:e2e` | Run all 6 Playwright E2E suites (API smoke, navigation, Dragonite logo, flows, keyboard/budget, 12-width responsive) |
-| `npm run build` | Production Next.js build |
-| `npm run verify` | Run `typecheck`, `lint`, `test:unit`, and `build` |
-
-## Zero-Key Demo vs. Connected Test Mode
-
-### `PAYMENT_MODE=demo` (Default)
-- Persists cart, wishlist, Buy Now basket, sample Bengaluru (`560068`) delivery PIN, sample address book, order history, returns, reviews, support cases, and local admin changes in browser `localStorage`.
-- Supports simulated **success**, **failure + retry**, **pending + manual capture/fail**, and **Cash on Delivery** (always marked `Payment due (COD)`).
-- Never collects card numbers, CVVs, OTPs, or UPI PINs.
-- `/api/checkout/orders` fails closed (`409`) and `/api/webhooks/razorpay` stays disabled (`503`) so connected payments are never faked.
-
-### `PAYMENT_MODE=razorpay_test` (Optional, credentials required)
-Copy `.env.example` to `.env.local` and supply:
-- `APP_ORIGIN`
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SECRET_KEY` (server-only)
-- `RAZORPAY_KEY_ID` (`rzp_test_*` only — `rzp_live_*` is strictly rejected)
-- `RAZORPAY_KEY_SECRET`
-- `RAZORPAY_WEBHOOK_SECRET`
-
-Run SQL migrations in order (`supabase/0001_initial_schema.sql`, `supabase/0002_rpc_and_settlement.sql`, `supabase/0003_seed_catalogue.sql`) on your Supabase project. Note: Supabase built-in email has strict delivery limits; configure custom SMTP before enabling public signups.
-
-## Git & Vercel Deployment Notes
-
-- **Detected existing Git root:** `C:/Users/91934` (no nested `.git` repository was created inside `DALTON/` or `store/`).
-- **Vercel Root Directory relative to current Git root:** `OneDrive/Desktop/rag_project/DALTON/store`
-- **Vercel Root Directory if `DALTON/` is later made its own repo root:** `store`
-- **Measured `store/` source size (excluding `node_modules/`, `.next/`, test output, `.env.local`):** `42.92 MB` (`1,193` files: `public/` 34.65 MB, `data/` 1.94 MB, `src/` 0.5 MB, `supabase/` 2.89 MB, `docs/` 2.57 MB) — comfortably under the 100 MB Vercel Hobby CLI upload ceiling.
-- **Provider limits to verify before deploying:** Vercel Hobby is personal/non-commercial only (`https://vercel.com/legal/terms`, `https://vercel.com/docs/limits`). Supabase Free projects pause after inactivity (`https://supabase.com/pricing`). Live Razorpay processing requires a reviewed commercial deployment, business onboarding, and applicable fees (`https://razorpay.com/pricing/`).
-
-## Commercial Readiness Checklist (Not Enabled)
-
-Do not enable real orders or live payments on this demo build. Moving to production requires:
-- [ ] Commercial hosting plan (Vercel Pro or equivalent)
-- [ ] Verified inventory, supplier agreements, and brand/trademark licensing
-- [ ] Merchant onboarding, KYC, live Razorpay account, GSTIN/tax invoicing, legal terms & privacy policy
-- [ ] Custom SMTP, production monitoring, automated refunds/reconciliation alerts, and carrier shipping integration
-- [ ] Fresh security review and penetration test
-
-## Photo Attribution & Licences
-
-All 1,050 local WebP product photos are verified against SHA-256 checksums inside `data/photo-sources.json`. Searchable attributions live at `/credits` and full licence texts are bundled under `licenses/` and `public/licenses/` (Amazon Berkeley Objects CC BY 4.0, Wikimedia Commons, The Metropolitan Museum of Art, Unsplash, Pexels, Burst by Shopify, Plus Jakarta Sans OFL, and Lucide ISC).
+## Documentation Index
+- [BUILD-STATUS.md](./BUILD-STATUS.md) · [TEST-REPORT.md](./TEST-REPORT.md) · [FEATURE-STATUS.md](./FEATURE-STATUS.md) · [IMPLEMENTATION-CHECKLIST.md](./IMPLEMENTATION-CHECKLIST.md)
+- [AUTH-SETUP.md](./AUTH-SETUP.md) · [GOOGLE-AUTH-SETUP.md](./GOOGLE-AUTH-SETUP.md) · [GITHUB-AUTH-SETUP.md](./GITHUB-AUTH-SETUP.md) · [MICROSOFT-AUTH-SETUP.md](./MICROSOFT-AUTH-SETUP.md) · [SMTP-SETUP.md](./SMTP-SETUP.md)
+- [DATABASE-SETUP.md](./DATABASE-SETUP.md) · [RAZORPAY-SETUP.md](./RAZORPAY-SETUP.md) · [AI-ML-DOCUMENTATION.md](./AI-ML-DOCUMENTATION.md)
+- [DEPLOYMENT.md](./DEPLOYMENT.md) · [COST-REPORT.md](./COST-REPORT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md)

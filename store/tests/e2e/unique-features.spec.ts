@@ -54,7 +54,7 @@ test("Command palette, coupon unlock radar, mini-cart drawer, compare tray, and 
   await page.goto("/cart");
   await expect(page.locator("main")).toContainText("Savings & delivery radar");
   await expect(page.locator("main")).toContainText("₹1 away");
-  await expect(page.locator("main")).toContainText("Suggestion to unlock DALTON10:");
+  await expect(page.locator("main")).toContainText("Top-up to unlock DALTON10:");
 
   // 5. Mini-cart drawer opens from header quick-bag button and closes on Escape
   await page.getByRole("button", { name: "Open quick bag drawer" }).click();

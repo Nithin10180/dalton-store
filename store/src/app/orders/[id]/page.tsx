@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
+  Clock,
   Download,
   Printer,
   RefreshCw,
   RotateCcw,
+  Truck,
   XCircle,
 } from "lucide-react";
 import { formatINR, formatISTDateTime } from "@/lib/currency";
@@ -108,22 +110,93 @@ Delivery: ${order.shippingPaise ? escapeHtml(formatINR(order.shippingPaise)) : "
       </div>
 
       {justPlaced && (
-        <div className="flex items-start gap-3 rounded-3xl border border-[#13724c]/30 bg-[#eaf6ef] p-5 text-[#13724c]">
-          <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" />
-          <div>
-            <h2 className="text-lg font-extrabold">
-              {order.paymentState === "cod_due"
-                ? "Demo COD order placed — payment due on delivery"
-                : order.paymentState === "pending"
-                  ? "Simulated payment pending"
-                  : "Simulated payment successful"}
-            </h2>
-            <p className="mt-0.5 text-xs font-semibold">
-              Order {order.orderRef} • {order.etaText} • No real money or shipping occurred.
-            </p>
+        <div
+          className={`relative overflow-hidden rounded-3xl border p-5 sm:p-6 ${
+            order.paymentState === "failed"
+              ? "border-[#e5a8ab] bg-[#fff4f4] text-[#9c3036]"
+              : order.paymentState === "pending"
+                ? "border-[#e5cf5f] bg-[#fff9dd] text-[#5a460b]"
+                : order.paymentState === "cod_due"
+                  ? "border-[#e5cf5f] bg-[#fffdf0] text-[#4e3e08]"
+                  : "border-[#13724c]/30 bg-[#eaf6ef] text-[#13724c]"
+          }`}
+        >
+          <div className="flex items-start gap-3.5">
+            <span className="dalton-pop-check grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white shadow-sm">
+              {order.paymentState === "failed" ? (
+                <XCircle className="h-6 w-6 text-[#9c3036]" />
+              ) : order.paymentState === "pending" ? (
+                <Clock className="h-6 w-6 text-[#b38c00]" />
+              ) : order.paymentState === "cod_due" ? (
+                <Truck className="h-6 w-6 text-[#4e3e08]" />
+              ) : (
+                <CheckCircle2 className="h-6 w-6 text-[#13724c]" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-80">
+                {order.mode === "demo" ? "Simulated demo transaction" : "Razorpay Test Mode"}
+              </p>
+              <h2 className="mt-0.5 text-lg font-extrabold sm:text-xl">
+                {order.paymentState === "cod_due"
+                  ? "Order placed — Cash on Delivery payment due"
+                  : order.paymentState === "pending"
+                    ? "Payment pending confirmation"
+                    : order.paymentState === "failed"
+                      ? "Payment failed — no charge captured"
+                      : "Order confirmed! Thank you for shopping"}
+              </h2>
+              <p className="mt-1 text-xs font-semibold">
+                Ref <strong>{order.orderRef}</strong> · {formatINR(order.totalPaise)} · {order.etaText}
+              </p>
+            </div>
           </div>
+          {order.paymentState === "captured" && (
+            <div aria-hidden="true" className="pointer-events-none absolute right-4 top-3 flex gap-1.5 opacity-80">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#ffda24]" />
+              <span className="h-2 w-2 rounded-full bg-[#191a16]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#13724c]" />
+            </div>
+          )}
         </div>
       )}
+
+      {/* Horizontal fulfilment progress stepper */}
+      <div className="overflow-x-auto rounded-2xl border border-[#e5e6e1] bg-white p-4">
+        {order.fulfilmentState === "cancelled" ? (
+          <p className="flex items-center gap-2 text-xs font-extrabold text-[#9c3036]">
+            <XCircle className="h-4 w-4" /> This order has been cancelled.
+          </p>
+        ) : (
+          <ol className="flex min-w-[460px] items-center justify-between gap-2 text-[11px] font-bold">
+            {(
+              [
+                ["pending", "Placed"],
+                ["confirmed", "Confirmed"],
+                ["packed", "Packed"],
+                ["shipped", "Shipped"],
+                ["out_for_delivery", "Out for delivery"],
+                ["delivered", "Delivered"],
+              ] as const
+            ).map(([stage, label], idx, arr) => {
+              const curIdx = arr.findIndex((s) => s[0] === order.fulfilmentState);
+              const done = curIdx >= idx;
+              return (
+                <li key={stage} className="flex flex-1 flex-col items-center gap-1.5 text-center">
+                  <span
+                    className={`grid h-6 w-6 place-items-center rounded-full text-[10px] font-extrabold ${
+                      done ? "bg-[#ffda24] text-[#191a16]" : "bg-[#f0f0ec] text-[#666962]"
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                  <span className={done ? "text-[#191a16]" : "text-[#787b74]"}>{label}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -236,15 +309,16 @@ Delivery: ${order.shippingPaise ? escapeHtml(formatINR(order.shippingPaise)) : "
 
           {returnSku && (
             <div className="no-print rounded-2xl border border-[#e5e6e1] bg-[#fafaf7] p-4 space-y-3">
-              <h3 className="text-sm font-extrabold">Request simulated return</h3>
+              <h3 className="text-sm font-extrabold">Request simulated return, exchange, or replacement</h3>
               <select
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
                 className="h-10 w-full rounded-xl border border-[#d5d6d0] bg-white px-3 text-xs font-bold"
               >
-                <option>Size or fit issue</option>
-                <option>Changed mind (demo)</option>
-                <option>Item arrived damaged (demo)</option>
+                <option>Return — Size or fit issue</option>
+                <option>Exchange — Request different size</option>
+                <option>Replacement — Item arrived damaged (demo)</option>
+                <option>Return — Changed mind (demo)</option>
               </select>
               <div className="flex gap-2">
                 <button

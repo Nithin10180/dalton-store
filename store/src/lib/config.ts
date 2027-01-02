@@ -2,6 +2,15 @@ import type { PaymentMode } from "./types";
 
 export type AccountStorageMode = "local" | "supabase";
 
+export interface AuthProviderFlags {
+  google: boolean;
+  github: boolean;
+  microsoft: boolean;
+  emailMagicLink: boolean;
+  emailOtp: boolean;
+  totpMfa: boolean;
+}
+
 export interface RuntimeConfigStatus {
   mode: PaymentMode;
   storageMode: AccountStorageMode;
@@ -9,11 +18,34 @@ export interface RuntimeConfigStatus {
   supabaseConfigured: boolean;
   supabasePublicConfigured: boolean;
   googleAuthEnabled: boolean;
+  githubAuthEnabled: boolean;
+  microsoftAuthEnabled: boolean;
+  emailMagicLinkEnabled: boolean;
+  emailOtpEnabled: boolean;
+  totpMfaEnabled: boolean;
+  authProviders: AuthProviderFlags;
   razorpayTestConfigured: boolean;
   liveKeyRejected: boolean;
   missingEnv: string[];
   errorMessage: string | null;
   appOrigin: string;
+}
+
+function isFlagTrue(value: string | undefined): boolean {
+  return (value ?? "false").trim().toLowerCase() === "true";
+}
+
+export function getPublicAuthFlags(
+  env: Record<string, string | undefined> = process.env
+): AuthProviderFlags {
+  return {
+    google: isFlagTrue(env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED),
+    github: isFlagTrue(env.NEXT_PUBLIC_GITHUB_AUTH_ENABLED),
+    microsoft: isFlagTrue(env.NEXT_PUBLIC_MICROSOFT_AUTH_ENABLED),
+    emailMagicLink: isFlagTrue(env.NEXT_PUBLIC_EMAIL_MAGIC_LINK_ENABLED),
+    emailOtp: isFlagTrue(env.NEXT_PUBLIC_EMAIL_OTP_ENABLED),
+    totpMfa: isFlagTrue(env.NEXT_PUBLIC_TOTP_MFA_ENABLED),
+  };
 }
 
 export function getRuntimeConfig(
@@ -25,8 +57,7 @@ export function getRuntimeConfig(
   const supabasePublishable =
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
   const supabaseSecret = env.SUPABASE_SECRET_KEY?.trim() ?? "";
-  const googleAuthEnabled =
-    (env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED ?? "false").trim().toLowerCase() === "true";
+  const authProviders = getPublicAuthFlags(env);
   const rzpKeyId = env.RAZORPAY_KEY_ID?.trim() ?? "";
   const rzpSecret = env.RAZORPAY_KEY_SECRET?.trim() ?? "";
   const rzpWebhook = env.RAZORPAY_WEBHOOK_SECRET?.trim() ?? "";
@@ -36,19 +67,29 @@ export function getRuntimeConfig(
   const supabaseConfigured = Boolean(supabasePublicConfigured && supabaseSecret);
   const storageMode: AccountStorageMode = supabasePublicConfigured ? "supabase" : "local";
 
+  const shared = {
+    storageMode,
+    supabaseConfigured,
+    supabasePublicConfigured,
+    googleAuthEnabled: authProviders.google,
+    githubAuthEnabled: authProviders.github,
+    microsoftAuthEnabled: authProviders.microsoft,
+    emailMagicLinkEnabled: authProviders.emailMagicLink,
+    emailOtpEnabled: authProviders.emailOtp,
+    totpMfaEnabled: authProviders.totpMfa,
+    authProviders,
+    liveKeyRejected,
+    appOrigin,
+  };
+
   if (rawMode !== "demo" && rawMode !== "razorpay_test") {
     return {
+      ...shared,
       mode: "demo",
-      storageMode,
       modeValid: false,
-      supabaseConfigured,
-      supabasePublicConfigured,
-      googleAuthEnabled,
       razorpayTestConfigured: false,
-      liveKeyRejected,
       missingEnv: ["PAYMENT_MODE"],
       errorMessage: `Unsupported PAYMENT_MODE "${rawMode}". Use "demo" or "razorpay_test".`,
-      appOrigin,
     };
   }
 
@@ -61,19 +102,14 @@ export function getRuntimeConfig(
 
   if (rawMode === "demo") {
     return {
+      ...shared,
       mode: "demo",
-      storageMode,
       modeValid: true,
-      supabaseConfigured,
-      supabasePublicConfigured,
-      googleAuthEnabled,
       razorpayTestConfigured: false,
-      liveKeyRejected,
       missingEnv: [],
       errorMessage: liveKeyRejected
         ? "Live Razorpay keys are strictly forbidden in DALTON and will be rejected."
         : null,
-      appOrigin,
     };
   }
 
@@ -88,20 +124,15 @@ export function getRuntimeConfig(
   if (!rzpWebhook) missingEnv.push("RAZORPAY_WEBHOOK_SECRET");
 
   return {
+    ...shared,
     mode: "razorpay_test",
-    storageMode,
     modeValid: true,
-    supabaseConfigured,
-    supabasePublicConfigured,
-    googleAuthEnabled,
     razorpayTestConfigured,
-    liveKeyRejected,
     missingEnv,
     errorMessage:
       missingEnv.length > 0
         ? `PAYMENT_MODE=razorpay_test is missing or has invalid configuration: ${missingEnv.join(", ")}. Browsing stays available; connected checkout is disabled.`
         : null,
-    appOrigin,
   };
 }
 

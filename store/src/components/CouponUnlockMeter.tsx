@@ -155,36 +155,63 @@ export function CouponUnlockMeter({ quote }: { quote: PriceQuote }) {
         })}
       </div>
 
-      {nextGoal && filler && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#e5cf5f] bg-white p-2">
-          <img
-            src={filler.product.image}
-            alt={filler.product.imageAlt}
-            className="h-11 w-11 shrink-0 rounded-lg bg-[#f6f6f3] object-contain p-0.5"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-bold text-[#5a460b]">
-              Suggestion to unlock {nextGoal.label}:
+      {nextGoal && filler && (() => {
+        const projectedSubtotal = quote.subtotalPaise + filler.price;
+        const projectedShipping = projectedSubtotal >= FREE_SHIPPING_THRESHOLD_PAISE ? 0 : 4900;
+        let projectedDiscount = quote.discountPaise;
+        if (nextGoal.id === "DALTON10") {
+          projectedDiscount = Math.max(projectedDiscount, Math.min(30000, Math.floor(projectedSubtotal * 0.1)));
+        } else if (nextGoal.id === "PLAY150") {
+          projectedDiscount = Math.max(projectedDiscount, 15000);
+        } else if (nextGoal.id === "WORK500") {
+          projectedDiscount = Math.max(projectedDiscount, 50000);
+        }
+        const projectedTotal = projectedSubtotal - projectedDiscount + projectedShipping;
+        const netDelta = projectedTotal - quote.totalPaise;
+        return (
+          <div className="space-y-1.5 rounded-xl border border-[#e5cf5f] bg-white p-2.5">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={filler.product.image}
+                alt={filler.product.imageAlt}
+                className="h-11 w-11 shrink-0 rounded-lg bg-[#f6f6f3] object-contain p-0.5"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10.5px] font-bold text-[#5a460b]">
+                  Top-up to unlock {nextGoal.label}:
+                </p>
+                <Link
+                  href={`/product/${filler.product.slug}`}
+                  className="block truncate text-xs font-extrabold text-[#191a16] hover:underline"
+                >
+                  {filler.product.title} · {formatINR(filler.price)}
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const sku = filler.product.variants[0]?.sku;
+                  if (sku) addToCart(filler.product.id, sku, 1);
+                }}
+                className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-[#ffda24] px-2.5 text-[11px] font-extrabold text-[#191a16] hover:bg-[#ffce00]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add
+              </button>
+            </div>
+            <p className="text-[10.5px] font-semibold text-[#5c5f58]">
+              {netDelta <= 0 ? (
+                <span className="text-[#13724c]">
+                  Net saving: your final total drops by {formatINR(Math.abs(netDelta))} (to {formatINR(projectedTotal)})!
+                </span>
+              ) : (
+                <span>
+                  Adds {formatINR(filler.price)} item → final payable becomes {formatINR(projectedTotal)} ({formatINR(netDelta)} more total than current bag).
+                </span>
+              )}
             </p>
-            <Link
-              href={`/product/${filler.product.slug}`}
-              className="block truncate text-xs font-extrabold text-[#191a16] hover:underline"
-            >
-              {filler.product.title} · {formatINR(filler.price)}
-            </Link>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              const sku = filler.product.variants[0]?.sku;
-              if (sku) addToCart(filler.product.id, sku, 1);
-            }}
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-[#ffda24] px-2.5 text-[11px] font-extrabold text-[#191a16] hover:bg-[#ffce00]"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add
-          </button>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

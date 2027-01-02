@@ -431,6 +431,32 @@ html.dalton-dark .dragonite-pixel-gif {
   background-color: transparent !important;
 }
 
+/* Dark mode soft semantic alert surfaces */
+html.dalton-dark .bg-\[\#eaf6ef\] {
+  background-color: #163024 !important;
+  color: #b7f0d3 !important;
+}
+html.dalton-dark .bg-\[\#fff4f4\] {
+  background-color: #361d1f !important;
+  color: #f8b4b7 !important;
+}
+html.dalton-dark .divide-\[\#f2f2ee\] > :not(:first-child) {
+  border-color: #34362e !important;
+}
+html.dalton-dark .bg-\[\#f0f0ec\],
+html.dalton-dark .bg-\[\#e8e5d0\] {
+  background-color: #2f312b !important;
+}
+
+@keyframes dalton-pop-check {
+  0% { transform: scale(0.7); opacity: 0.4; }
+  65% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.dalton-pop-check {
+  animation: dalton-pop-check 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Keep primary yellow hero campaign slide dark ink readable in dark mode */
 html.dalton-dark section[aria-label="Featured campaign"] a,
 html.dalton-dark section[aria-label="Featured campaign"] button {

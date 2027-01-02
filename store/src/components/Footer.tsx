@@ -31,8 +31,28 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/smart-budget" className="hover:underline">
+                  Smart Budget Builder
+                </Link>
+              </li>
+              <li>
+                <Link href="/complete-your-look" className="hover:underline">
+                  Complete Your Look
+                </Link>
+              </li>
+              <li>
+                <Link href="/gift-finder" className="hover:underline">
+                  Gift Finder
+                </Link>
+              </li>
+              <li>
                 <Link href="/collections/marvel" className="hover:underline">
                   Marvel collection
+                </Link>
+              </li>
+              <li>
+                <Link href="/collections/drops" className="hover:underline">
+                  Anime &amp; Upcoming Drops
                 </Link>
               </li>
             </ul>
@@ -48,6 +68,16 @@ export function Footer() {
               <li>
                 <Link href="/saved" className="hover:underline">
                   Wishlist
+                </Link>
+              </li>
+              <li>
+                <Link href="/notifications" className="hover:underline">
+                  Notifications
+                </Link>
+              </li>
+              <li>
+                <Link href="/account/security" className="hover:underline">
+                  Security &amp; MFA
                 </Link>
               </li>
               <li>

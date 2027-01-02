@@ -70,6 +70,12 @@ export default function MarvelCollectionPage() {
             </p>
           </div>
           <Link
+            href="/collections/drops"
+            className="rounded-xl border border-[#191a16] bg-[#ffda24] px-4 py-2 text-xs font-extrabold text-[#191a16]"
+          >
+            Vote on Anime &amp; Marvel drops
+          </Link>
+          <Link
             href="/admin#concepts"
             className="rounded-xl border border-[#191a16] bg-white px-4 py-2 text-xs font-extrabold hover:bg-[#fff9dd]"
           >

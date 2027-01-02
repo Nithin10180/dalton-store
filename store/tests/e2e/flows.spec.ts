@@ -53,7 +53,7 @@ test("Full shopping journey with resize preservation, coupons, reload, receipt, 
   await expect(page.getByTestId("cart-total")).toHaveText("₹1,977.30");
 
   // Checkout + resize during checkout -> confirm total & sample address survive -> submit once!
-  await page.getByRole("button", { name: /Checkout · ₹1,977.30/i }).click();
+  await page.getByRole("button", { name: /Checkout.*₹1,977\.30/i }).click();
   await page.waitForURL(/\/checkout/);
   await expect(page.getByTestId("checkout-total")).toHaveText("₹1,977.30");
   await expect(page.getByText(/12 Example Road/i)).toBeVisible();
@@ -68,12 +68,12 @@ test("Full shopping journey with resize preservation, coupons, reload, receipt, 
 
   // Force failure first, ensure basket survives, then succeed
   await page.getByRole("button", { name: "Simulate failure" }).click();
-  await expect(page.getByText(/Simulated payment failed/i)).toBeVisible();
+  await expect(page.getByText(/Payment failed/i)).toBeVisible();
 
   // Submit once and confirm exactly 1 demo order
   await page.getByTestId("checkout-submit-btn").click();
   await page.waitForURL(/\/orders\/ord-/);
-  await expect(page.getByText(/Simulated payment successful/i)).toBeVisible();
+  await expect(page.getByText(/Order confirmed! Thank you for shopping/i)).toBeVisible();
   await expect(page.getByText("₹1,977.30").first()).toBeVisible();
 
   // Reload persistence & receipt download button presence
@@ -109,11 +109,11 @@ test("Full shopping journey with resize preservation, coupons, reload, receipt, 
   await page.goto("/cart");
   await page.getByRole("button", { name: "Apply best" }).click();
   await expect(page.getByTestId("cart-total")).toHaveText("₹38,490");
-  await page.getByRole("button", { name: /Checkout · ₹38,490/i }).click();
+  await page.getByRole("button", { name: /Checkout.*₹38,490/i }).click();
   await page.getByLabel(/Cash on delivery/i).check();
   await page.getByTestId("checkout-submit-btn").click();
   await page.waitForURL(/\/orders\/ord-/);
-  await expect(page.getByText(/payment due on delivery/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Cash on Delivery payment due/i })).toBeVisible();
 
   expect(failedRequests, `Unexpected 4xx/5xx: ${failedRequests.join(", ")}`).toEqual([]);
 });

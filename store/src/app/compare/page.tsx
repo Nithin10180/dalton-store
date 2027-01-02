@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Scale, ShoppingCart, Trash2 } from "lucide-react";
 import { discountPercent, formatINR } from "@/lib/currency";
@@ -21,6 +21,7 @@ export default function ComparePage() {
   const items = state.compareIds
     .map((id) => catalogMap.get(id))
     .filter((p): p is CatalogIndexItem => Boolean(p));
+  const [diffOnly, setDiffOnly] = useState(false);
 
   if (items.length === 0) {
     return (
@@ -52,13 +53,24 @@ export default function ComparePage() {
             Missing specs are marked “Not provided”. Swipe horizontally on narrow phones.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={clearCompare}
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#e5e6e1] px-4 text-xs font-bold hover:bg-[#f6f6f3]"
-        >
-          <Trash2 className="h-4 w-4" /> Clear all
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[#e5e6e1] bg-white px-3.5 text-xs font-bold">
+            <input
+              type="checkbox"
+              checked={diffOnly}
+              onChange={(e) => setDiffOnly(e.target.checked)}
+              className="h-4 w-4 accent-[#191a16]"
+            />
+            Differences only
+          </label>
+          <button
+            type="button"
+            onClick={clearCompare}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#e5e6e1] px-4 text-xs font-bold hover:bg-[#f6f6f3]"
+          >
+            <Trash2 className="h-4 w-4" /> Clear all
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-3xl border border-[#e5e6e1] bg-white">
@@ -95,77 +107,89 @@ export default function ComparePage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#efefec]">
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">Selling price</td>
-              {items.map((p) => (
-                <td key={p.id} className="p-4 text-base font-extrabold">
-                  {formatINR(getEffectivePrice(p))}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">MRP / Discount</td>
-              {items.map((p) => {
-                const eff = getEffectivePrice(p);
-                return (
-                  <td key={p.id} className="p-4">
-                    <s>{formatINR(p.mrpPaise)}</s>{" "}
-                    <span className="font-bold text-[#13724c]">
-                      {discountPercent(p.mrpPaise, eff)}% off
+            {(() => {
+              const lowestPrice = Math.min(...items.map((x) => getEffectivePrice(x)));
+              const rows: { label: string; vals: string[]; render: (p: CatalogIndexItem) => React.ReactNode }[] = [
+                {
+                  label: "Selling price",
+                  vals: items.map((p) => String(getEffectivePrice(p))),
+                  render: (p) => {
+                    const eff = getEffectivePrice(p);
+                    return (
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        <span className="text-base font-extrabold">{formatINR(eff)}</span>
+                        {items.length > 1 && eff === lowestPrice && (
+                          <span className="rounded bg-[#eaf6ef] px-1.5 py-0.5 text-[10px] font-extrabold text-[#13724c]">
+                            Lowest
+                          </span>
+                        )}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  label: "MRP / Discount",
+                  vals: items.map((p) => `${p.mrpPaise}:${discountPercent(p.mrpPaise, getEffectivePrice(p))}`),
+                  render: (p) => (
+                    <>
+                      <s>{formatINR(p.mrpPaise)}</s>{" "}
+                      <span className="font-bold text-[#13724c]">
+                        {discountPercent(p.mrpPaise, getEffectivePrice(p))}% off
+                      </span>
+                    </>
+                  ),
+                },
+                {
+                  label: "Brand",
+                  vals: items.map((p) => p.brand || "Not provided"),
+                  render: (p) => <span className="font-semibold">{p.brand || "Not provided"}</span>,
+                },
+                {
+                  label: "Subcategory",
+                  vals: items.map((p) => p.subcategory || "Not provided"),
+                  render: (p) => p.subcategory || "Not provided",
+                },
+                {
+                  label: "Shopper",
+                  vals: items.map((p) => p.audience || "Not provided"),
+                  render: (p) => p.audience || "Not provided",
+                },
+                {
+                  label: "Demo stock",
+                  vals: items.map((p) => String(p.variants.reduce((s, v) => s + getEffectiveStock(p.id, v.sku, v.stock), 0))),
+                  render: (p) => {
+                    const total = p.variants.reduce((s, v) => s + getEffectiveStock(p.id, v.sku, v.stock), 0);
+                    return (
+                      <span className="font-semibold text-[#13724c]">
+                        {total} units across {p.variants.length} {p.variants.length === 1 ? "variant" : "variants"}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  label: "Options",
+                  vals: items.map((p) => p.optionName ? p.variants.map((v) => v.label).join(", ") : "Standard"),
+                  render: (p) => (
+                    <span className="text-xs">
+                      {p.optionName ? p.variants.map((v) => v.label).join(", ") : "Standard"}
                     </span>
-                  </td>
-                );
-              })}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">Brand</td>
-              {items.map((p) => (
-                <td key={p.id} className="p-4 font-semibold">
-                  {p.brand || "Not provided"}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">Subcategory</td>
-              {items.map((p) => (
-                <td key={p.id} className="p-4">
-                  {p.subcategory || "Not provided"}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">Shopper</td>
-              {items.map((p) => (
-                <td key={p.id} className="p-4">
-                  {p.audience || "Not provided"}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">Demo stock</td>
-              {items.map((p) => {
-                const total = p.variants.reduce(
-                  (s, v) => s + getEffectiveStock(p.id, v.sku, v.stock),
-                  0
-                );
-                return (
-                  <td key={p.id} className="p-4 font-semibold text-[#13724c]">
-                    {total} units across {p.variants.length}{" "}
-                    {p.variants.length === 1 ? "variant" : "variants"}
-                  </td>
-                );
-              })}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[#5c5f58]">Options</td>
-              {items.map((p) => (
-                <td key={p.id} className="p-4 text-xs">
-                  {p.optionName
-                    ? p.variants.map((v) => v.label).join(", ")
-                    : "Standard"}
-                </td>
-              ))}
-            </tr>
+                  ),
+                },
+              ];
+
+              const visibleRows = diffOnly
+                ? rows.filter((r) => new Set(r.vals).size > 1)
+                : rows;
+
+              return visibleRows.map((r) => (
+                <tr key={r.label}>
+                  <td className="p-4 font-bold text-[#5c5f58]">{r.label}</td>
+                  {items.map((p) => (
+                    <td key={p.id} className="p-4">{r.render(p)}</td>
+                  ))}
+                </tr>
+              ));
+            })()}
             <tr>
               <td className="p-4 font-bold text-[#5c5f58]">Action</td>
               {items.map((p) => (

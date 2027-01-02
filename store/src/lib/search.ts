@@ -30,9 +30,31 @@ export interface SearchResult {
   items: Product[];
   total: number;
   extractedMaxPricePaise: number | null;
+  extractedMinPricePaise?: number | null;
+  extractedSize?: string | null;
   correctedQuery: string | null;
   relaxationSuggestions: { label: string; removeFilter: string }[];
   relatedAlternatives: string[];
+}
+
+/** Parses Indian rupee shorthand amounts such as "₹50,000", "50k", "1.5 lakh", "2000". */
+export function parseIndianAmountRupees(raw: string): number | null {
+  const clean = raw.toLowerCase().replace(/[₹,\s]/g, "").trim();
+  const lakhMatch = clean.match(/^(\d+(?:\.\d+)?)l(?:akh|akhs|ac)?$/);
+  if (lakhMatch?.[1]) {
+    const val = Number(lakhMatch[1]) * 100000;
+    return Number.isFinite(val) && val > 0 ? Math.round(val) : null;
+  }
+  const kMatch = clean.match(/^(\d+(?:\.\d+)?)k$/);
+  if (kMatch?.[1]) {
+    const val = Number(kMatch[1]) * 1000;
+    return Number.isFinite(val) && val > 0 ? Math.round(val) : null;
+  }
+  if (/^\d+(?:\.\d+)?$/.test(clean)) {
+    const val = Number(clean);
+    return Number.isFinite(val) && val > 0 && val <= 1000000 ? Math.round(val) : null;
+  }
+  return null;
 }
 
 export function normalizeText(input: string): string {
@@ -46,22 +68,76 @@ export function normalizeText(input: string): string {
 export function normalizeQueryTokens(rawQuery: string): {
   cleaned: string;
   tokens: string[];
+  extractedMinPricePaise: number | null;
   extractedMaxPricePaise: number | null;
+  extractedSize: string | null;
   correctedFrom: string | null;
   strictSubcategory: string | null;
 } {
-  let q = normalizeText(rawQuery);
-  let extractedMaxPricePaise: number | null = null;
+  // Preserve commas inside Indian rupee numbers (e.g., "₹50,000" -> "50000") BEFORE stripping punctuation!
+  let pre = rawQuery
+    .toLowerCase()
+    .replace(/₹\s*/g, "")
+    .replace(/(\d),(\d)/g, "$1$2")
+    .replace(/(\d),(\d)/g, "$1$2")
+    .replace(/\brs\.?\s*/g, "")
+    .replace(/\binr\s*/g, "");
 
-  // Inline budget extraction e.g. "laptop under 50000" or "under ₹1,000"
-  const budgetMatch = q.match(/\b(?:under|below|upto|up to|max)\s+(\d{2,6})\b/);
-  if (budgetMatch?.[1]) {
-    const rupees = Number(budgetMatch[1]);
-    if (Number.isFinite(rupees) && rupees > 0 && rupees <= 500000) {
-      extractedMaxPricePaise = rupees * 100;
-      q = q.replace(budgetMatch[0], " ").replace(/\s+/g, " ").trim();
+  let extractedMinPricePaise: number | null = null;
+  let extractedMaxPricePaise: number | null = null;
+  let extractedSize: string | null = null;
+
+  // Range: "between 1000 and 2000" / "between 1k and 2k"
+  const betweenMatch = pre.match(
+    /\bbetween\s+(\d+(?:\.\d+)?\s*(?:lakhs?|lakh|lac|k)?)\s+(?:and|to|-)\s+(\d+(?:\.\d+)?\s*(?:lakhs?|lakh|lac|k)?)\b/
+  );
+  if (betweenMatch?.[1] && betweenMatch[2]) {
+    const lo = parseIndianAmountRupees(betweenMatch[1]);
+    const hi = parseIndianAmountRupees(betweenMatch[2]);
+    if (lo && hi && lo <= hi) {
+      extractedMinPricePaise = lo * 100;
+      extractedMaxPricePaise = hi * 100;
+      pre = pre.replace(betweenMatch[0], " ");
     }
   }
+
+  // Upper bound: "under 50k", "below 2k", "under 1 lakh", "under 50000", "upto 999"
+  if (extractedMaxPricePaise === null) {
+    const budgetMatch = pre.match(
+      /\b(?:under|below|upto|up to|max|less than)\s+(\d+(?:\.\d+)?\s*(?:lakhs?|lakh|lac|k)?)\b/
+    );
+    if (budgetMatch?.[1]) {
+      const rupees = parseIndianAmountRupees(budgetMatch[1]);
+      if (rupees && rupees >= 50 && rupees <= 1000000) {
+        extractedMaxPricePaise = rupees * 100;
+        pre = pre.replace(budgetMatch[0], " ");
+      }
+    }
+  }
+
+  // Lower bound: "above 2000", "over 1k"
+  if (extractedMinPricePaise === null) {
+    const minMatch = pre.match(
+      /\b(?:above|over|min|more than)\s+(\d+(?:\.\d+)?\s*(?:lakhs?|lakh|lac|k)?)\b/
+    );
+    if (minMatch?.[1]) {
+      const rupees = parseIndianAmountRupees(minMatch[1]);
+      if (rupees && rupees >= 50 && rupees <= 1000000) {
+        extractedMinPricePaise = rupees * 100;
+        pre = pre.replace(minMatch[0], " ");
+      }
+    }
+  }
+
+  // Inline size extraction: "size XL", "size 6", "size UK 8"
+  const sizeMatch = pre.match(/\bsize\s+(?:uk\s*)?(xxxl|xxl|xl|xs|s|m|l|\d{1,2})\b/i);
+  if (sizeMatch?.[1]) {
+    const token = sizeMatch[1].toUpperCase();
+    extractedSize = /^\d+$/.test(token) ? `UK ${token}` : token;
+    pre = pre.replace(sizeMatch[0], " ");
+  }
+
+  let q = normalizeText(pre);
 
   let correctedFrom: string | null = null;
   const applyCorrection = (pattern: RegExp, replacement: string) => {
@@ -105,7 +181,9 @@ export function normalizeQueryTokens(rawQuery: string): {
   return {
     cleaned: q,
     tokens,
+    extractedMinPricePaise,
     extractedMaxPricePaise,
+    extractedSize,
     correctedFrom: correctedFrom && correctedFrom !== rawQuery ? correctedFrom : null,
     strictSubcategory,
   };
@@ -197,15 +275,22 @@ export function searchProducts(
   const {
     cleaned,
     tokens,
+    extractedMinPricePaise,
     extractedMaxPricePaise,
+    extractedSize,
     correctedFrom,
     strictSubcategory,
   } = normalizeQueryTokens(filters.query ?? "");
 
+  const effectiveMinPrice =
+    filters.minPricePaise !== undefined
+      ? filters.minPricePaise
+      : extractedMinPricePaise ?? undefined;
   const effectiveMaxPrice =
     filters.maxPricePaise !== undefined
       ? filters.maxPricePaise
       : extractedMaxPricePaise ?? undefined;
+  const effectiveSize = filters.size || extractedSize || undefined;
 
   const scored: { product: Product; score: number }[] = [];
   let fuzzyUsed = false;
@@ -236,16 +321,18 @@ export function searchProducts(
       continue;
     }
     if (
-      filters.size &&
-      !p.variants.some(
-        (v) => v.label.toLowerCase() === filters.size?.toLowerCase()
-      )
+      effectiveSize &&
+      !p.variants.some((v) => {
+        const vl = v.label.toLowerCase();
+        const el = effectiveSize.toLowerCase();
+        return vl === el || vl === el.replace(/^uk\s+/, "") || `uk ${vl}` === el;
+      })
     ) {
       continue;
     }
     if (
-      filters.minPricePaise !== undefined &&
-      p.pricePaise < filters.minPricePaise
+      effectiveMinPrice !== undefined &&
+      p.pricePaise < effectiveMinPrice
     ) {
       continue;
     }

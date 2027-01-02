@@ -37,6 +37,11 @@ function groupSlug(group: string): string {
 
 const TOOL_ITEMS: PaletteItem[] = [
   { id: "t-cats", group: "Tools", label: "All Categories (21)", subtitle: "Browse all 290 subcategories", href: "/categories" },
+  { id: "t-smart-budget", group: "Tools", label: "Smart Budget Builder", subtitle: "Multi-product rupee optimizer", href: "/smart-budget" },
+  { id: "t-outfit", group: "Tools", label: "Complete Your Look", subtitle: "Smart outfit pairing", href: "/complete-your-look" },
+  { id: "t-gifts", group: "Tools", label: "Gift Finder", subtitle: "Filter by occasion, interest & budget", href: "/gift-finder" },
+  { id: "t-notifs", group: "Tools", label: "Notifications", subtitle: "Order, reward & alert updates", href: "/notifications" },
+  { id: "t-security", group: "Tools", label: "Account Security & MFA", subtitle: "Authenticator app & sessions", href: "/account/security" },
   { id: "t-kits", group: "Tools", label: "Build a Kit", subtitle: "Desk Reset, Match Day & Yoga Corner", href: "/offers#kits" },
   { id: "t-budget", group: "Tools", label: "Shop by Budget", subtitle: "Delivered rupee calculator", href: "/offers#budget" },
   { id: "t-compare", group: "Tools", label: "Compare Products", subtitle: "Side-by-side up to 3 items", href: "/compare" },
@@ -44,6 +49,7 @@ const TOOL_ITEMS: PaletteItem[] = [
   { id: "t-saved", group: "Tools", label: "Wishlist", subtitle: "Saved items on this device", href: "/saved" },
   { id: "t-orders", group: "Tools", label: "My Orders", subtitle: "Receipts, returns & reorder", href: "/orders" },
   { id: "t-marvel", group: "Tools", label: "Marvel Collection", subtitle: "Verified stock & roadmap", href: "/collections/marvel" },
+  { id: "t-drops", group: "Tools", label: "Anime, Marvel & Apparel Drops", subtitle: "Vote on upcoming shirts, pants & tees", href: "/collections/drops" },
   { id: "t-help", group: "Tools", label: "Help & Policies", subtitle: "Delivery, returns, privacy & cases", href: "/help" },
   { id: "t-credits", group: "Tools", label: "Photo Credits & Licences", subtitle: "1,050 verified attributions", href: "/credits" },
   { id: "t-admin", group: "Tools", label: "Admin Console", subtitle: "Catalogue, stock & sourcing queue", href: "/admin" },
