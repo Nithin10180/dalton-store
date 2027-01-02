@@ -93,6 +93,9 @@ export interface PersistedStoreState {
   deselectedCartSkus: string[]; // empty => all selected by default
   giftOptions: GiftOptions;
   searchHistory: string[];
+  // V3.2 extensions
+  applyRewardsInCart: boolean;
+  priceHistory: Record<string, { at: string; pricePaise: number; note: string }[]>;
 }
 
 export interface CatalogIndexItem {
@@ -200,6 +203,8 @@ function createInitialState(): PersistedStoreState {
       deliveryPreference: "standard",
     },
     searchHistory: [],
+    applyRewardsInCart: false,
+    priceHistory: {},
   };
 }
 
@@ -236,6 +241,7 @@ interface StoreContextValue {
   clearRecentlyViewed: () => void;
   toggleCompare: (product: CatalogIndexItem) => { ok: boolean; message: string };
   clearCompare: () => void;
+  setCompareList: (ids: string[]) => void;
   addToCart: (productId: string, sku: string, qty?: number) => { added: number; message: string };
   addManyToCart: (lines: CartLine[]) => { ok: boolean; message: string; undoLines: CartLine[] };
   updateCartQty: (sku: string, qty: number) => void;
@@ -297,6 +303,7 @@ interface StoreContextValue {
   updateGiftOptions: (patch: Partial<GiftOptions>) => void;
   recordSearchQuery: (query: string) => void;
   clearSearchHistory: () => void;
+  setApplyRewardsInCart: (enabled: boolean) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -546,6 +553,10 @@ export function StoreProvider({
     setState((prev) => ({ ...prev, compareIds: [] }));
     showToast("Cleared comparison list");
   }, [showToast]);
+
+  const setCompareList = useCallback((ids: string[]) => {
+    setState((prev) => ({ ...prev, compareIds: [...new Set(ids)].slice(0, 3) }));
+  }, []);
 
   const addToCart = useCallback(
     (productId: string, sku: string, qty = 1) => {
@@ -1318,15 +1329,26 @@ export function StoreProvider({
       const now = new Date().toISOString();
       setState((prev) => {
         const cur = prev.adminOverrides[productId] ?? {};
+        const nextPrice =
+          patch.pricePaise !== undefined ? Math.max(100, Math.round(patch.pricePaise)) : undefined;
+        const nextHistory =
+          nextPrice !== undefined
+            ? {
+                ...prev.priceHistory,
+                [productId]: [
+                  ...(prev.priceHistory[productId] ?? []),
+                  { at: now, pricePaise: nextPrice, note: "Admin demo update" },
+                ].slice(-20),
+              }
+            : prev.priceHistory;
         return {
           ...prev,
+          priceHistory: nextHistory,
           adminOverrides: {
             ...prev.adminOverrides,
             [productId]: {
               ...cur,
-              ...(patch.pricePaise !== undefined
-                ? { pricePaise: Math.max(100, Math.round(patch.pricePaise)) }
-                : {}),
+              ...(nextPrice !== undefined ? { pricePaise: nextPrice } : {}),
               ...(patch.archived !== undefined ? { archived: patch.archived } : {}),
               ...(patch.stockBySku
                 ? { stockBySku: { ...(cur.stockBySku ?? {}), ...patch.stockBySku } }
@@ -1717,6 +1739,10 @@ export function StoreProvider({
     showToast("Cleared search history");
   }, [showToast]);
 
+  const setApplyRewardsInCart = useCallback((enabled: boolean) => {
+    setState((prev) => ({ ...prev, applyRewardsInCart: enabled }));
+  }, []);
+
   const value: StoreContextValue = {
     hydrated,
     paymentMode,
@@ -1745,6 +1771,7 @@ export function StoreProvider({
     clearRecentlyViewed,
     toggleCompare,
     clearCompare,
+    setCompareList,
     addToCart,
     addManyToCart,
     updateCartQty,
@@ -1794,6 +1821,7 @@ export function StoreProvider({
     updateGiftOptions,
     recordSearchQuery,
     clearSearchHistory,
+    setApplyRewardsInCart,
   };
 
   return (

@@ -24,7 +24,9 @@ import type { Department } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
 import { CategoryRail } from "./CategoryRail";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
+import { LanguageSwitcher, useLanguage } from "./LanguageProvider";
 import { ThemeToggle } from "./ThemeToggle";
+import { VoiceSearchButton } from "./VoiceSearchButton";
 import { useStore } from "./StoreProvider";
 
 export interface NavDepartment extends Department {
@@ -52,6 +54,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
     setCategoriesDrawerOpen,
     recordSearchQuery,
   } = useStore();
+  const { t } = useLanguage();
   const unreadNotifs = state.notifications.filter((n) => !n.read).length;
 
   // Search state
@@ -261,6 +264,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 Ctrl+K
               </button>
             </div>
+            <LanguageSwitcher />
             <ThemeToggle />
           </div>
         </div>
@@ -289,7 +293,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 <MapPin className="h-4 w-4 shrink-0 text-[#5c5f58]" />
                 <span className="leading-tight">
                   <span className="block text-[10.5px] font-semibold text-[#5c5f58]">
-                    Deliver to
+                    {t.deliverTo}
                   </span>
                   <span className="block whitespace-nowrap text-[12.5px] font-extrabold text-[#191a16]">
                     {state.deliveryCity} {state.deliveryPin}
@@ -327,14 +331,14 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 className="hidden min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-bold text-[#191a16] hover:bg-[#f6f6f3] lg:inline-flex"
               >
                 <Package className="h-4 w-4 shrink-0" />
-                <span>Orders</span>
+                <span>{t.orders}</span>
               </Link>
               <Link
                 href="/saved"
                 className="hidden min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-bold text-[#191a16] hover:bg-[#f6f6f3] lg:inline-flex"
               >
                 <Heart className="h-4 w-4 shrink-0" />
-                <span className="hidden xl:inline">Wishlist</span>
+                <span className="hidden xl:inline">{t.wishlist}</span>
                 {state.saved.length > 0 && (
                   <span className="rounded-full bg-[#f6f6f3] px-1.5 py-0.5 text-[11px] font-extrabold text-[#191a16]">
                     {state.saved.length}
@@ -357,7 +361,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                 className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#ffda24] px-3 text-[13px] font-extrabold text-[#191a16] transition-colors hover:bg-[#ffce00] lg:min-h-[44px] lg:px-4"
               >
                 <ShoppingCart className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Cart</span>
+                <span className="hidden sm:inline">{t.cart}</span>
                 <span
                   data-testid="header-cart-count"
                   className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#191a16] px-1 text-[11px] font-extrabold text-white"
@@ -388,7 +392,7 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                     setSuggestOpen(true);
                   }}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder={`Search ${productCount} products`}
+                  placeholder={`${t.searchPlaceholder} (${productCount})`}
                   role="combobox"
                   aria-label="Search all products"
                   aria-autocomplete="list"
@@ -414,6 +418,14 @@ export function Header({ departments }: { departments: NavDepartment[] }) {
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
+                <VoiceSearchButton
+                  onTranscript={(text) => {
+                    setQuery(text);
+                    recordSearchQuery(text);
+                    setSuggestOpen(false);
+                    router.push(`/search?q=${encodeURIComponent(text)}`);
+                  }}
+                />
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("dalton:open-visual-search"))}

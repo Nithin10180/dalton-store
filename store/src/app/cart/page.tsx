@@ -1,24 +1,28 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  Award,
   Bookmark,
   Minus,
   Plus,
+  Share2,
   ShoppingCart,
   TicketPercent,
   Trash2,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
 import { MAX_QTY_PER_SKU, calculateQuote } from "@/lib/pricing";
+import { MAX_REDEEM_RATIO, POINT_DEMO_VALUE_PAISE, summarizeRewards } from "@/lib/rewards";
 import { useStore } from "@/components/StoreProvider";
 import { CouponUnlockMeter } from "@/components/CouponUnlockMeter";
 
-export default function CartPage() {
+function CartPageInner() {
   const router = useRouter();
+  const sp = useSearchParams();
   const {
     hydrated,
     state,
@@ -32,10 +36,31 @@ export default function CartPage() {
     setCoupon,
     toggleCartSkuSelected,
     setAllCartSkusSelected,
+    setApplyRewardsInCart,
+    addManyToCart,
+    showToast,
   } = useStore();
 
   const [couponInput, setCouponInput] = useState("");
   const [couponError, setCouponError] = useState("");
+  const [importDismissed, setImportDismissed] = useState(false);
+
+  const importParam = sp.get("import") ?? "";
+  const sharedCartLines = useMemo(() => {
+    if (!importParam || importDismissed) return [];
+    const out: { productId: string; sku: string; quantity: number }[] = [];
+    for (const part of importParam.split(",").slice(0, 20)) {
+      const [skuRaw, qtyRaw] = part.split(":");
+      const sku = (skuRaw ?? "").trim();
+      const qty = Math.max(1, Math.min(MAX_QTY_PER_SKU, Math.floor(Number(qtyRaw) || 1)));
+      if (!sku) continue;
+      const found = [...catalogMap.values()].find((p) => p.variants.some((v) => v.sku === sku));
+      if (found) out.push({ productId: found.id, sku, quantity: qty });
+    }
+    return out;
+  }, [importParam, importDismissed, catalogMap]);
+
+  const rewards = useMemo(() => summarizeRewards(state.rewardLedger), [state.rewardLedger]);
 
   const items = useMemo(
     () => resolvePricedItems(state.cart),
@@ -53,6 +78,29 @@ export default function CartPage() {
     () => calculateQuote(selectedItems, state.coupon, disabledCouponSet),
     [selectedItems, state.coupon, disabledCouponSet]
   );
+
+  const postCouponSubtotalPaise = Math.max(0, quote.subtotalPaise - quote.discountPaise);
+  const maxRewardDiscountPaise = Math.floor(postCouponSubtotalPaise * MAX_REDEEM_RATIO);
+  const maxRedeemablePts = Math.min(
+    rewards.pointsBalance,
+    Math.floor(maxRewardDiscountPaise / POINT_DEMO_VALUE_PAISE)
+  );
+  const appliedRewardDiscountPaise =
+    state.applyRewardsInCart && maxRedeemablePts > 0
+      ? maxRedeemablePts * POINT_DEMO_VALUE_PAISE
+      : 0;
+  const finalPayablePaise = Math.max(0, quote.totalPaise - appliedRewardDiscountPaise);
+
+  const handleShareCart = async () => {
+    const encoded = state.cart.map((l) => `${l.sku}:${l.quantity}`).join(",");
+    const url = `${window.location.origin}/cart?import=${encodeURIComponent(encoded)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Shareable cart link copied to clipboard");
+    } catch {
+      showToast("Copy blocked — share the URL manually");
+    }
+  };
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,22 +161,59 @@ export default function CartPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-          Your cart ({items.reduce((s, i) => s + i.quantity, 0)}{" "}
-          {items.reduce((s, i) => s + i.quantity, 0) === 1 ? "item" : "items"})
-        </h1>
-        {quote.freeShippingShortfallPaise > 0 ? (
-          <p className="mt-1.5 inline-block rounded-xl bg-[#fff9dd] px-3 py-1.5 text-xs font-bold text-[#5a460b]">
-            Add {formatINR(quote.freeShippingShortfallPaise)} more before coupons for free
-            standard delivery (₹49 saved).
-          </p>
-        ) : (
-          <p className="mt-1 text-xs font-bold text-[#13724c]">
-            Free standard delivery unlocked (subtotal ₹499+ before coupons).
-          </p>
-        )}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Your cart ({items.reduce((s, i) => s + i.quantity, 0)}{" "}
+            {items.reduce((s, i) => s + i.quantity, 0) === 1 ? "item" : "items"})
+          </h1>
+          {quote.freeShippingShortfallPaise > 0 ? (
+            <p className="mt-1.5 inline-block rounded-xl bg-[#fff9dd] px-3 py-1.5 text-xs font-bold text-[#5a460b]">
+              Add {formatINR(quote.freeShippingShortfallPaise)} more before coupons for free
+              standard delivery (₹49 saved).
+            </p>
+          ) : (
+            <p className="mt-1 text-xs font-bold text-[#13724c]">
+              Free standard delivery unlocked (subtotal ₹499+ before coupons).
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleShareCart()}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#e5e6e1] bg-white px-3.5 text-xs font-extrabold hover:bg-[#f6f6f3]"
+        >
+          <Share2 className="h-4 w-4" /> Share cart link
+        </button>
       </div>
+
+      {sharedCartLines.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5cf5f] bg-[#fff9dd] p-4 text-xs">
+          <span className="font-bold text-[#4e3e08]">
+            Shared bag detected: <strong>{sharedCartLines.length}</strong> valid item line(s). Merge into your bag?
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const res = addManyToCart(sharedCartLines);
+                if (!res.ok) showToast(res.message);
+                setImportDismissed(true);
+              }}
+              className="rounded-xl bg-[#191a16] px-3.5 py-2 font-extrabold text-[#ffda24]"
+            >
+              Merge items
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportDismissed(true)}
+              className="rounded-xl border border-[#d5d6d0] bg-white px-3 py-2 font-bold"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Two-column layout on laptop/desktop with sticky order summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_370px]">
@@ -400,6 +485,26 @@ export default function CartPage() {
                 </span>
               </div>
             )}
+            {rewards.pointsBalance > 0 && (
+              <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#e5cf5f] bg-[#fffdf0] px-3 py-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#4e3e08]">
+                  <Award className="h-3.5 w-3.5" />
+                  Apply {maxRedeemablePts} Rewards pts (preview)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={state.applyRewardsInCart}
+                  onChange={(e) => setApplyRewardsInCart(e.target.checked)}
+                  className="h-4 w-4 accent-[#191a16]"
+                />
+              </label>
+            )}
+            {appliedRewardDiscountPaise > 0 && (
+              <div className="flex justify-between text-[#13724c]">
+                <span>DALTON Rewards (demo)</span>
+                <span className="font-bold">−{formatINR(appliedRewardDiscountPaise)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-[#5c5f58]">Standard delivery</span>
               <span className="font-bold">
@@ -408,7 +513,7 @@ export default function CartPage() {
             </div>
             <div className="flex justify-between border-t border-[#d8d9d2] pt-3 text-lg font-extrabold">
               <span>Total payable</span>
-              <span data-testid="cart-total">{formatINR(quote.totalPaise)}</span>
+              <span data-testid="cart-total">{formatINR(finalPayablePaise)}</span>
             </div>
           </div>
 
@@ -418,7 +523,7 @@ export default function CartPage() {
             onClick={() => router.push("/checkout")}
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#ffda24] text-sm font-extrabold text-[#191a16] hover:bg-[#ffce00] disabled:opacity-45"
           >
-            Checkout ({selectedItems.length}) · {formatINR(quote.totalPaise)}
+            Checkout ({selectedItems.length}) · {formatINR(finalPayablePaise)}
             <ArrowRight className="h-4 w-4" />
           </button>
           <p className="text-center text-[11px] text-[#5c5f58]">
@@ -427,5 +532,13 @@ export default function CartPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+export default function CartPage() {
+  return (
+    <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-[#f6f6f3]" />}>
+      <CartPageInner />
+    </Suspense>
   );
 }

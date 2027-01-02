@@ -373,7 +373,7 @@ export function CatalogBrowser({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="sticky top-[106px] z-20 flex w-full flex-wrap items-center gap-2 rounded-2xl border border-[#e5e6e1] bg-white/95 p-2 shadow-sm backdrop-blur lg:static lg:w-auto lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}

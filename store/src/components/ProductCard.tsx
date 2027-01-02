@@ -22,8 +22,10 @@ export function ProductCard({
   const router = useRouter();
   const {
     state,
+    catalogMap,
     toggleSaved,
     toggleCompare,
+    setCompareList,
     addToCart,
     startBuyNow,
     openVariantModal,
@@ -82,6 +84,21 @@ export function ProductCard({
     } catch {
       showToast(url);
     }
+  };
+
+  const handleCompareSimilar = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const peers = [...catalogMap.values()]
+      .filter((p) => p.id !== product.id && p.category === product.category && !isArchived(p.id))
+      .sort(
+        (a, b) =>
+          Math.abs(getEffectivePrice(a) - effectivePrice) -
+          Math.abs(getEffectivePrice(b) - effectivePrice)
+      )
+      .slice(0, 2);
+    setCompareList([product.id, ...peers.map((p) => p.id)]);
+    showToast(`Comparing ${product.title} with ${peers.length} similar items`);
+    router.push("/compare");
   };
 
   return (
@@ -221,6 +238,15 @@ export function ProductCard({
             Buy now
           </button>
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleCompareSimilar}
+              aria-label={`Compare ${product.title} with similar items`}
+              title="Auto-compare 3 similar items"
+              className="hidden h-7 items-center rounded-md px-1.5 text-[10px] font-bold hover:bg-[#fff9dd] hover:text-[#191a16] sm:inline-flex"
+            >
+              vs.
+            </button>
             <button
               type="button"
               onClick={(e) => {

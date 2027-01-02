@@ -27,6 +27,9 @@ import { LOW_RES_IDS, calculateQuote, isSensitiveProduct } from "@/lib/pricing";
 import { lookupDeliveryZone } from "@/lib/serviceability";
 import { getEnrichedSpecs } from "@/lib/specs";
 import { EmiCalculator } from "./EmiCalculator";
+import { FrequentlyBoughtTogether } from "./FrequentlyBoughtTogether";
+import { PriceHistorySparkline } from "./PriceHistorySparkline";
+import { SizeRecommender } from "./SizeRecommender";
 import type { PhotoSource, Product } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
 import { useStore, type CatalogIndexItem } from "./StoreProvider";
@@ -354,6 +357,12 @@ export function ProductDetailClient({
             <EmiCalculator pricePaise={effectivePrice} />
           </div>
 
+          <PriceHistorySparkline
+            basePricePaise={product.pricePaise}
+            currentPricePaise={effectivePrice}
+            recordedPoints={state.priceHistory[product.id] ?? []}
+          />
+
           {/* Variants / Sizes */}
           {product.optionName && (
             <div>
@@ -400,6 +409,7 @@ export function ProductDetailClient({
                   {selectionError}
                 </p>
               )}
+              <SizeRecommender category={product.category} subcategory={product.subcategory} />
             </div>
           )}
 
@@ -566,6 +576,9 @@ export function ProductDetailClient({
           </div>
         </div>
       </div>
+
+      {/* Amazon-style Frequently Bought Together bundle */}
+      <FrequentlyBoughtTogether mainProduct={indexItem} mainSelectedSku={selectedSku} />
 
       {/* Verified Reviews Section ("No reviews yet" at launch — ZERO invented reviews) */}
       <section className="rounded-3xl border border-[#efefec] bg-[#fafaf7] p-5 sm:p-6">

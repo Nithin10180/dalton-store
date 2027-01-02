@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatINR, formatISTDateTime } from "@/lib/currency";
 import { maskIndianMobile } from "@/lib/phone";
+import { OrderBarcodeSvg, OrderTransitMap } from "@/components/OrderBarcodeSvg";
 import { useStore } from "@/components/StoreProvider";
 
 function escapeHtml(value: string): string {
@@ -198,14 +199,27 @@ Delivery: ${order.shippingPaise ? escapeHtml(formatINR(order.shippingPaise)) : "
         )}
       </div>
 
+      {/* Simulated hub-to-doorstep transit map */}
+      <OrderTransitMap
+        fulfilmentState={order.fulfilmentState}
+        destinationCity={order.addressSnapshot.city}
+        destinationPin={order.addressSnapshot.pinCode}
+      />
+
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {order.orderRef}
-          </h1>
-          <p className="text-xs text-[#5c5f58]">
-            Placed {formatISTDateTime(order.createdAt)} IST • {order.simulatedLabel}
-          </p>
+        <div className="space-y-2">
+          <div>
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#5c5f58]">
+              Non-Tax Demo Invoice • Simulated Order
+            </p>
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              {order.orderRef}
+            </h1>
+            <p className="text-xs text-[#5c5f58]">
+              Placed {formatISTDateTime(order.createdAt)} IST • {order.simulatedLabel}
+            </p>
+          </div>
+          <OrderBarcodeSvg value={order.orderRef} />
         </div>
 
         <div className="no-print flex flex-wrap gap-2">
